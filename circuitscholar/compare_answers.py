@@ -52,6 +52,13 @@ def verify_structured(answer, hits, corpus, page_counts) -> list[bool]:
                 results.append(False)
                 continue
             source = [corpus[item["citation"]["chunk_id"]]]
+        elif item.get("kind") == "retrieved_page_definition":
+            citation = item["citation"]
+            if not any((hit["book_id"], hit["pdf_page"]) ==
+                       (citation["book_id"], citation["pdf_page"]) for hit in hits):
+                results.append(False)
+                continue
+            source = [corpus[citation["chunk_id"]]]
         results.append(verify_answer({"status": "answered", **item}, source, page_counts))
     return results
 
