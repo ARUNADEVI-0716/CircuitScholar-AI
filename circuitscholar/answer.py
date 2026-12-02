@@ -43,9 +43,9 @@ def load_retrieval_stack(args):
     return hybrid, store, embedder
 
 
-def render_answer(answer: dict) -> str:
+def render_answer(answer: dict, *, steps: bool = False) -> str:
     if "evidence" in answer:
-        return render_structured(answer)
+        return render_structured(answer, steps=steps)
     citation = answer["citation"]
     if citation is None:
         return answer["text"]
@@ -61,12 +61,17 @@ def render_answer(answer: dict) -> str:
     return "\n".join(lines)
 
 
-def render_structured(answer: dict) -> str:
+def render_structured(answer: dict, *, steps: bool = False) -> str:
     if not answer["evidence"]:
         return answer["text"]
     lines = []
     calculation = answer.get("calculation")
-    if calculation:
+    if calculation and steps:
+        from .math_presentation import format_solution
+
+        for section in format_solution(calculation):
+            lines.extend([section["label"], section["text"], ""])
+    elif calculation:
         lines.extend([answer["text"], f"Verified formula: {calculation['formula']}",
                       "Converted inputs: " + ", ".join(
                           f"{item['variable']} = {item['si_value']} {item['si_unit']}"
@@ -87,6 +92,7 @@ def main() -> None:
     parser.add_argument("--query", required=True)
     parser.add_argument("--engine", choices=("structured", "qwen", "verified"), default="structured")
     parser.add_argument("--json", action="store_true")
+    parser.add_argument("--steps", action="store_true", help="Show the five numerical solution sections")
     args = parser.parse_args()
     try:
         validate_query(args.query)
@@ -105,7 +111,8 @@ def main() -> None:
         parser.exit(1, f"Answer failed: {exc}\n")
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    print(json.dumps(answer, ensure_ascii=False, indent=2) if args.json else render_answer(answer))
+    print(json.dumps(answer, ensure_ascii=False, indent=2) if args.json
+          else render_answer(answer, steps=args.steps))
 
 
 if __name__ == "__main__":

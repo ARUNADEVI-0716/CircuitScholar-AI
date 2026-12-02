@@ -254,6 +254,16 @@ Citation provenance measures whether citations correctly map to their source tex
 
 All 44 automated tests passed at the end of Milestone 8.
 
+### Mathematical presentation
+
+Add `--steps` to the answer CLI to display given values, the source formula, substitution, exact calculation, and the final answer with units. The existing CLI output and `--json` schema remain available.
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.answer --steps --query "What current flows through a 3 kΩ resistor with 6 V across it?"
+```
+
+A future Streamlit view can iterate over `circuitscholar.math_presentation.format_solution(answer["calculation"])` and pass each section's `latex` directly to `st.latex`. Keep the original `answer["evidence"]` excerpts and page citations visible separately. The renderer covers the existing formula catalog.
+
 See [Focused Evidence Report](docs/focused-evidence-report.md) for the latest results.
 
 ## Installation and Setup
