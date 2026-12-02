@@ -1,0 +1,88 @@
+{
+  "supported_questions": 15,
+  "unsupported_questions": 4,
+  "benchmark_sha256": "c4a6ded698b490307b60023ab2e763b035910346e976acdcf73a0e0dea64a519",
+  "unsupported_sha256": "e663c0878ec353dc11d1aff5d758229e2536cf471919b6412ba697ad1a51f4a7",
+  "dataset_sha256": "92afc35d363d9212323819989285037e8294312f11a10ffbc8a26593995b2877",
+  "model": {
+    "id": "Qwen/Qwen2.5-0.5B-Instruct",
+    "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+    "dtype": "float32",
+    "device": "cpu",
+    "stored_bytes": 999586347,
+    "weights_bytes": 988097824,
+    "weights_sha256": "fdf756fa7fcbe7404d5c60e26bff1a0c8b8aa1f72ced49e7dd0210fe288fb7fe",
+    "load_seconds": 2.9887492999550886,
+    "download_seconds": 168.4852273
+  },
+  "retrieval": {
+    "method": "hybrid",
+    "load_seconds": 16.92388600000413,
+    "top_k": 5
+  },
+  "cpu_threads": 4,
+  "max_prompt_tokens": 4096,
+  "memory_bytes": {
+    "before_models": {
+      "working_set": 65654784,
+      "peak_working_set": 65654784,
+      "private_commit": 1909895168
+    },
+    "retrieval_loaded": {
+      "working_set": 469544960,
+      "peak_working_set": 469544960,
+      "private_commit": 2865238016
+    },
+    "generator_loaded": {
+      "working_set": 2487218176,
+      "peak_working_set": 3475255296,
+      "private_commit": 6066008064
+    },
+    "after_benchmark": {
+      "working_set": 2661879808,
+      "peak_working_set": 3475255296,
+      "private_commit": 6185590784
+    }
+  },
+  "latency_ms": {
+    "retrieval_ms": {
+      "mean": 45.155110536143184,
+      "median": 40.054500044789165,
+      "max": 106.77870002109557
+    },
+    "generation_ms": {
+      "mean": 8254.117778943557,
+      "median": 8186.354800011031,
+      "max": 15781.626100011636
+    },
+    "end_to_end_ms": {
+      "mean": 8299.2728894797,
+      "median": 8222.876599989831,
+      "max": 15888.404800032731
+    }
+  },
+  "supported_statuses": {
+    "answered": 7,
+    "insufficient_evidence": 7,
+    "formula_evidence": 1
+  },
+  "citations_emitted": 8,
+  "valid_citation_provenance": 8,
+  "cited_supported_answers": 8,
+  "frozen_page_matches": 4,
+  "unsupported_abstentions": 4,
+  "manual_review": {
+    "supported_correctness": {
+      "partial": 2,
+      "correct": 3,
+      "abstained": 7,
+      "incorrect": 3
+    },
+    "emitted_answer_evidence_support": {
+      "partial": 2,
+      "full": 3,
+      "none": 3
+    },
+    "supported_abstentions_with_frozen_page_retrieved": 6
+  }
+}

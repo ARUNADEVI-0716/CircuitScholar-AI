@@ -36,7 +36,7 @@ def main() -> None:
     search_arguments(parser)
     parser.add_argument("--query", required=True)
     parser.add_argument("--top-k", type=int, default=5)
-    parser.add_argument("--method", choices=("vector", "bm25", "hybrid", "reranked"), default="vector")
+    parser.add_argument("--method", choices=("vector", "bm25", "hybrid", "reranked"), default="hybrid")
     parser.add_argument("--reranker-dir", type=Path)
     args = parser.parse_args()
     try:

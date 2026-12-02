@@ -47,7 +47,7 @@ Use the existing `data/processed/chunks.jsonl` and ingestion tokenizer when avai
 
 ```powershell
 .\.venv\Scripts\python.exe -m circuitscholar.build_index --download-model
-.\.venv\Scripts\python.exe -m circuitscholar.search --query "What is Ohm's law?" --top-k 5
+.\.venv\Scripts\python.exe -m circuitscholar.search --method vector --query "What is Ohm's law?" --top-k 5
 .\.venv\Scripts\python.exe -m circuitscholar.evaluate
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
@@ -62,7 +62,7 @@ The benchmark measures retrieval of independently verified supporting pages at t
 
 ## Hybrid retrieval
 
-The search CLI defaults to vector-only. Use `--method bm25` for keyword search or `--method hybrid` for reciprocal rank fusion. Compare the three on the same frozen questions:
+The search CLI defaults to hybrid retrieval. Use `--method vector` for the original vector baseline or `--method bm25` for keyword search. Compare the three on the same frozen questions:
 
 ```powershell
 .\.venv\Scripts\python.exe -m circuitscholar.search --method hybrid --query "What is Ohm's law?" --top-k 5
@@ -73,7 +73,7 @@ The comparison writes separate artifacts and preserves the original baseline. Se
 
 ## Cross-encoder reranking
 
-TinyBERT adds an optional CPU reranking stage for the top 15 fused candidates. The search CLI keeps its existing vector default. To compare reranked and plain hybrid retrieval across fixed candidate depths:
+TinyBERT adds an optional CPU reranking stage for the top 15 fused candidates. To compare reranked and plain hybrid retrieval across fixed candidate depths:
 
 ```powershell
 .\.venv\Scripts\python.exe -m circuitscholar.compare_reranking --download-reranker
@@ -81,6 +81,18 @@ TinyBERT adds an optional CPU reranking stage for the top 15 fused candidates. T
 ```
 
 Omit `--download-reranker` after the pinned local snapshot is available. See the [reranking report](docs/reranking-report.md) for candidate coverage, measured latency, and changes in ranking.
+
+## Evidence-grounded answers
+
+The CPU answer CLI uses hybrid retrieval and a local Qwen2.5-0.5B-Instruct snapshot. The model chooses a textbook excerpt and checks its relevance. The app displays the exact source text with a validated textbook title and physical PDF page. Use `--rerank` to enable TinyBERT.
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.evaluate_answers --download-generator
+.\.venv\Scripts\python.exe -m circuitscholar.answer --query "What is Ohm's law?"
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Use the download flag only for first-time setup. Numerical questions can receive a cited formula or relationship as evidence. Checked numerical substitution and computation remain separate work. See the [answer evaluation report](docs/grounded-answers-report.md) for the measured accuracy, abstentions, latency, and memory.
 
 | Path | Purpose |
 |---|---|
@@ -106,15 +118,14 @@ flowchart LR
     UI --> Sparse
     Dense --> RRF[Reciprocal Rank Fusion]
     Sparse --> RRF
-    RRF --> Rerank[Cross-encoder reranks top 15]
-    Rerank --> Gemini[Gemini receives up to 5 evidence passages]
-    Gemini --> Calc[SymPy calculation when needed]
-    Gemini --> Verify[Citation validation and evidence fallback]
-    Calc --> Verify
+    RRF --> Choose[Local Qwen selects evidence from up to 5 passages]
+    RRF --> Rerank[Optional cross-encoder reranks top 15]
+    Rerank --> Choose
+    Choose --> Verify[Exact excerpt validation and evidence fallback]
     Verify --> UI
 ```
 
-Persist indexes locally and cache model loading. Use CPU inference, bounded batches, and rerank at most 15 candidates per query. Benchmark on the target Windows Intel i5 before declaring performance acceptable. Gemini handles language generation remotely. Preserve physical 1-based PDF page identifiers through indexing and use only retrieved, verified references in answers.
+The generator, retrieval models, and indexes run locally. The answer CLI uses exact excerpt offsets and validated physical PDF page identifiers from the stored index. Streamlit and the checked numerical calculator are planned separately.
 
 ## Milestones and acceptance criteria
 
@@ -125,7 +136,7 @@ Persist indexes locally and cache model loading. Use CPU inference, bounded batc
 | 3. Vector baseline and evaluation dataset | Build a reusable FAISS CPU index with BGE-small and measure retrieval on 15 frozen, independently verified supporting-page questions. |
 | 4. Hybrid retrieval | Compare FAISS, BM25, and reciprocal rank fusion on the frozen supporting-page benchmark. Verify that all methods preserve citation metadata. |
 | 5. Reranking and quality improvement | Rerank the top 15 fused candidates on CPU. Compare plain and reranked hybrid retrieval and measure candidate recall at fixed depths. |
-| 6. Answering and UI | Pass up to five evidence passages to Gemini. Verify page citations, the missing-evidence response, and SymPy calculations. Run Streamlit on Windows CPU. |
-| 7. Submission readiness | Verify fresh setup, README diagram and results, PDF and secret exclusions, and reviewer access to the repository and demo links. Submit once through the official form. |
+| 6. Evidence-grounded answers | Select and verify evidence from up to five retrieved chunks. Evaluate answer accuracy, citation provenance, evidence support, and abstention on the frozen questions and unsupported prompts. |
+| 7. Calculation, UI, and submission readiness | Integrate checked SymPy calculations and the Streamlit answer and sources panels. Verify fresh setup, repository exclusions, and reviewer access to the repository and demo links. Submit once through the official form. |
 
 Validate each milestone and obtain approval before starting the next one.
