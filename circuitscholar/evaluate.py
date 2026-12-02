@@ -60,14 +60,18 @@ def metrics(ranks: list[int | None], latencies_ms: list[float]) -> dict:
 
 
 def evaluate(questions: list[dict], store, embed_query) -> tuple[list[dict], dict]:
+    return evaluate_retriever(questions, lambda query, k: retrieve(store, embed_query, query, k))
+
+
+def evaluate_retriever(questions: list[dict], search) -> tuple[list[dict], dict]:
     # Warm the CPU model and FAISS before collecting per-question timings.
-    retrieve(store, embed_query, "What is electrical resistance?", 5)
+    search("What is electrical resistance?", 5)
     rows = []
     first_ranks = []
     latencies = []
     for q in questions:
         start = perf_counter()
-        hits = retrieve(store, embed_query, q["question"], 5)
+        hits = search(q["question"], 5)
         elapsed = (perf_counter() - start) * 1000
         first = first_relevant_rank(q, hits)
         first_ranks.append(first)

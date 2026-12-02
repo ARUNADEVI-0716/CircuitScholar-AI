@@ -1,0 +1,48 @@
+{
+  "question_count": 15,
+  "benchmark_sha256": "c4a6ded698b490307b60023ab2e763b035910346e976acdcf73a0e0dea64a519",
+  "dataset_sha256": "92afc35d363d9212323819989285037e8294312f11a10ffbc8a26593995b2877",
+  "settings": {
+    "cpu_threads": 4,
+    "bm25_k1": 1.2,
+    "bm25_b": 0.75,
+    "candidate_depth_per_method": 20,
+    "rrf_k": 60
+  },
+  "timing": "Warm end-to-end retrieval per method, excluding initialization",
+  "methods": {
+    "vector": {
+      "top_1_hits": 6,
+      "top_3_hits": 12,
+      "top_5_hits": 12,
+      "top_1_hit_rate": 0.4,
+      "top_3_hit_rate": 0.8,
+      "top_5_hit_rate": 0.8,
+      "mrr_at_5": 0.5666666666666667,
+      "mean_query_latency_ms": 42.11105999614423,
+      "median_query_latency_ms": 46.911200042814016
+    },
+    "bm25": {
+      "top_1_hits": 7,
+      "top_3_hits": 10,
+      "top_5_hits": 12,
+      "top_1_hit_rate": 0.4666666666666667,
+      "top_3_hit_rate": 0.6666666666666666,
+      "top_5_hit_rate": 0.8,
+      "mrr_at_5": 0.5855555555555554,
+      "mean_query_latency_ms": 4.4247933352986974,
+      "median_query_latency_ms": 4.122199956327677
+    },
+    "hybrid": {
+      "top_1_hits": 8,
+      "top_3_hits": 12,
+      "top_5_hits": 12,
+      "top_1_hit_rate": 0.5333333333333333,
+      "top_3_hit_rate": 0.8,
+      "top_5_hit_rate": 0.8,
+      "mrr_at_5": 0.6666666666666666,
+      "mean_query_latency_ms": 44.36135333574688,
+      "median_query_latency_ms": 44.29569997591898
+    }
+  }
+}

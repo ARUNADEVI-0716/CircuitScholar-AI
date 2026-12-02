@@ -60,6 +60,17 @@ The benchmark measures retrieval of independently verified supporting pages at t
 |---|---:|---:|---:|---:|
 | Vector-only baseline | 6/15 (40%) | 12/15 (80%) | 12/15 (80%) | 0.5667 |
 
+## Hybrid retrieval
+
+The search CLI defaults to vector-only. Use `--method bm25` for keyword search or `--method hybrid` for reciprocal rank fusion. Compare the three on the same frozen questions:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.search --method hybrid --query "What is Ohm's law?" --top-k 5
+.\.venv\Scripts\python.exe -m circuitscholar.compare_retrieval
+```
+
+The comparison writes separate artifacts and preserves the original baseline. See the [hybrid retrieval report](docs/hybrid-retrieval-report.md) for measured results, timing, and the analysis of changed ranks.
+
 | Path | Purpose |
 |---|---|
 | `circuitscholar/` | PDF ingestion, CPU vector search, and benchmark tooling |
@@ -101,8 +112,8 @@ Persist indexes locally and cache model loading. Use CPU inference, bounded batc
 | 1. Brief and extraction audit | Verify the brief, scan every page of both PDFs, visually compare prose, equations, and tables in each, and record reproducible metrics and limitations. |
 | 2. Structured ingestion | Write `chunks.jsonl` with stable IDs, textbook title, section, and physical page metadata. Spot-check sample chunks against their source pages and flag uncertain formulas and table cells. |
 | 3. Vector baseline and evaluation dataset | Build a reusable FAISS CPU index with BGE-small and measure retrieval on 15 frozen, independently verified supporting-page questions. |
-| 4. Hybrid search and calculation | Fuse FAISS and BM25 rankings with RRF, rerank the top 15 unique candidates, and pass up to five evidence passages to Gemini. Verify page citations, the missing-evidence response, and SymPy calculations. |
-| 5. UI and evaluation | Run Streamlit with answer and sources panels on Windows CPU. Compare measured top-5 hit rates using the frozen benchmark. |
+| 4. Hybrid retrieval | Compare FAISS, BM25, and reciprocal rank fusion on the frozen supporting-page benchmark. Verify that all methods preserve citation metadata. |
+| 5. Answering, UI, and evaluation | Rerank the top 15 candidates and pass up to five evidence passages to Gemini. Verify page citations, the missing-evidence response, and SymPy calculations. Run Streamlit on Windows CPU and compare measured retrieval results using the frozen benchmark. |
 | 6. Submission readiness | Verify fresh setup, README diagram and results, PDF and secret exclusions, and reviewer access to the repository and demo links. Submit once through the official form. |
 
 Validate each milestone and obtain approval before starting the next one.

@@ -1,4 +1,4 @@
-"""Search the two textbooks with the local vector-only baseline."""
+"""Search the textbooks with vector, BM25, or hybrid retrieval."""
 
 import argparse
 import sys
@@ -36,13 +36,31 @@ def main() -> None:
     search_arguments(parser)
     parser.add_argument("--query", required=True)
     parser.add_argument("--top-k", type=int, default=5)
+    parser.add_argument("--method", choices=("vector", "bm25", "hybrid"), default="vector")
     args = parser.parse_args()
     try:
         validate_query(args.query)
         validate_top_k(args.top_k)
-        store = load_index(args.index, args.chunks)
-        embedder = BGEEmbedder(args.model_dir, args.threads)
-        hits = retrieve(store, embedder.query, args.query, args.top_k)
+        if args.method == "bm25":
+            from .bm25 import BM25Index
+            from .vector_store import load_chunks
+
+            chunks, _ = load_chunks(args.chunks)
+            hits = BM25Index(chunks).search(args.query, args.top_k)
+        else:
+            store = load_index(args.index, args.chunks)
+            embedder = BGEEmbedder(args.model_dir, args.threads)
+            if args.method == "hybrid":
+                from .bm25 import BM25Index
+                from .hybrid import HybridRetriever
+
+                def vector(query, top_k):
+                    return retrieve(store, embedder.query, query, top_k)
+
+                hybrid = HybridRetriever(vector, BM25Index(store.chunks).search)
+                hits = hybrid.search(args.query, args.top_k)
+            else:
+                hits = retrieve(store, embedder.query, args.query, args.top_k)
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(1, f"Search failed: {exc}\n")
     if hasattr(sys.stdout, "reconfigure"):
