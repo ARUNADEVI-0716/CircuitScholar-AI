@@ -539,6 +539,14 @@ The Milestone 11 Streamlit smoke test verified both retrieval modes, conceptual 
 The demo covers the application architecture, retrieval evaluation,
 conceptual question answering, step-by-step numerical solutions,
 textbook citations, and insufficient-evidence handling.
+
+## Live Application
+
+[Launch CircuitScholar AI](https://circuitscholar-ai-mazv5c68iexso2akmvj2re.streamlit.app)
+
+Hosted on Streamlit Community Cloud.
+The application runs without paid AI APIs.
+
 ## Known Limitations
 
 - Image-only tables and circuit diagrams are not fully interpreted.
