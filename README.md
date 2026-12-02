@@ -2,6 +2,8 @@
 
 **An evidence-grounded electronics learning assistant**
 
+**Understand concepts. Solve problems. Verify sources.**
+
 CircuitScholar AI is a CPU-friendly Electronics Book Assistant designed for diploma and B.E. electronics students. It answers textbook-based questions, provides traceable source citations and solves supported numerical problems using symbolic mathematics.
 
 Developed as a solo submission for the **EDIO Labs × SVCE AI & Research Internship Challenge 2026**.
@@ -16,6 +18,9 @@ Unlike a general-purpose chatbot, the system grounds its answers in the supplied
 
 ## Key Features
 
+- Streamlit chat with clickable examples, session history, a conversation reset and a processing indicator.
+- Retrieval mode selection, live knowledge-base readiness and corpus statistics.
+- Expandable textbook excerpts, actual per-answer latency and a separate evaluation tab.
 - Textbook-grounded conceptual question answering.
 - Semantic search using BGE embeddings and FAISS.
 - BM25 keyword retrieval.
@@ -32,11 +37,11 @@ Unlike a general-purpose chatbot, the system grounds its answers in the supplied
 
 The system uses two electronics textbooks authored by James M. Fiore.
 
-| Textbook | PDF pages | Generated chunks |
-|---|---:|---:|
-| DC Electrical Circuit Analysis | 374 | 609 |
-| Semiconductor Devices | 485 | 728 |
-| **Total** | **859** | **1,337** |
+| Textbook | PDF pages processed | PDF pages indexed | Indexed chunks |
+|---|---:|---:|---:|
+| DC Electrical Circuit Analysis | 374 | 373 | 609 |
+| Semiconductor Devices | 485 | 484 | 728 |
+| **Total** | **859** | **857** | **1,337** |
 
 The original textbooks are excluded from this repository. Users must place their copies from the official challenge archive in the local data directory.
 
@@ -53,15 +58,16 @@ flowchart TD
     end
 
     subgraph Runtime["Question Answering Pipeline"]
-        Q["User Question"] --> G["Semantic Retrieval"]
-        Q --> H["Keyword Retrieval"]
+        Q["Streamlit or CLI Question"] --> API["Python Application and Cached Retrieval Resources"]
+        API --> G["Semantic Retrieval"]
+        API --> H["Keyword Retrieval"]
         E --> G
         F --> H
         G --> I["Reciprocal Rank Fusion"]
         H --> I
         I --> J{"Reranking Enabled?"}
         J -->|Yes| K["TinyBERT: Top 15 to Top 5"]
-        J -->|No| L["Hybrid Candidates"]
+        J -->|No| L["Hybrid Top 12"]
         K --> M["Focused Evidence Selection"]
         L --> M
         M --> N{"Question Type"}
@@ -75,7 +81,7 @@ flowchart TD
     end
 ```
 
-The existing Python answer pipeline is functional through the command-line interface. Streamlit integration is planned as the final application layer.
+Streamlit calls the reusable Python application directly, which shares the local embedding model, FAISS index and BM25 resources across conversations in the same process. TinyBERT loads on demand. The existing CLI uses the same retrieval and answering components.
 
 ## Technology Stack
 
@@ -92,9 +98,12 @@ The existing Python answer pipeline is functional through the command-line inter
 | Default answer engine | Structured evidence-grounded reasoning |
 | Experimental generator | Qwen2.5-0.5B-Instruct |
 | Symbolic mathematics | SymPy |
+| Browser interface | Streamlit 1.52.2 |
 | Model execution | PyTorch, Transformers, Sentence Transformers |
 | Automated testing | Python unittest |
 | Version control | Git and GitHub |
+
+Install the pinned dependencies from [requirements.txt](requirements.txt). The default app runs on CPU with local model files and requires no API key or Qwen model.
 
 ## Textbook Processing
 
@@ -207,7 +216,7 @@ A retrieval hit occurs when a returned chunk matches the expected textbook and p
 
 The reranked results use a candidate depth of 20 per retrieval method.
 
-The official Top-5 supporting-page hit rate improved from **12/15 to 13/15**, an increase of **6.7 percentage points** over vector-only retrieval.
+On the same 15 questions, the measured challenge Top-5 supporting-page hit rate improved from **12/15 to 13/15**, an increase of **6.7 percentage points** over vector-only retrieval.
 
 Hybrid retrieval improved Top-1 performance from 40.0% to 53.3% and achieved the highest MRR@5.
 
@@ -229,17 +238,19 @@ The evaluation contains 15 frozen supported questions, eight additional supporte
 |---|---:|---:|---:|
 | Qwen prototype | 3/15 (20.0%) | 2/8 (25.0%) | 0/7 |
 | Structured engine | 7/15 (46.7%) | 7/8 (87.5%) | 7/7 |
-| Focused evidence engine | **12/15 (80.0%)** | **8/8 (100%)** | **7/7** |
+| Focused evidence, historical hybrid top-12 (M8) | **12/15 (80.0%)** | **8/8 (100%)** | **7/7** |
+| Focused evidence, challenge reranked top-five (M10) | **12/15 (80.0%)** | **7/8 (87.5%)** | **7/7** |
 
-The latest structured answer evaluation uses hybrid retrieval with 12 retrieved candidates and reranking disabled. These answer-quality results should not be interpreted as results from the reranked Top-5 retrieval configuration.
+Full correctness was graded manually. The historical hybrid run used 12 candidates with reranking disabled. The challenge run reranked 15 candidates with TinyBERT and passed five to the structured engine. Numerical calculations use the existing verified formula catalog.
 
-### Latest Evidence Quality Results
+### Historical Hybrid Top-12 Answer Quality (M8)
 
 | Metric | Frozen set | Independent set |
 |---|---:|---:|
 | Fully correct answers | 12/15 | 8/8 |
 | Partially correct answers | 1 | 0 |
 | Incorrect answers | 2 | 0 |
+| Abstentions on supported questions | 0 | 0 |
 | Exact numerical answers | 3/3 | 4/4 |
 | Valid citation provenance | 16/16 | 8/8 |
 | Unsupported prompts rejected | 4/4 | 2/2 |
@@ -252,7 +263,23 @@ Irrelevant excerpts decreased from 14/34 (41.2%) to 2/24 (8.3%) after focused ev
 
 Citation provenance measures whether citations correctly map to their source text. Semantic relevance is evaluated separately.
 
-All 44 automated tests passed at the end of Milestone 8.
+See the [historical focused evidence report](docs/focused-evidence-report.md) for manual grading and evidence relevance.
+
+### Challenge Reranked Top-Five Answer Quality (M10)
+
+| Metric | Frozen set | Independent set |
+|---|---:|---:|
+| Fully correct answers | 12/15 | 7/8 |
+| Partially correct answers | 0 | 0 |
+| Incorrect answers | 2 | 1 |
+| Abstentions on supported questions | 1 | 0 |
+| Exact numerical answers | 3/3 | 4/4 |
+| Valid citation provenance | 14/14 | 8/8 |
+| Unsupported prompts rejected | 4/4 | 2/2 |
+| Mean warm response latency | 317 ms | 261 ms |
+| Median warm response latency | 313 ms | 99 ms |
+
+Three challenge excerpts had valid provenance and were judged irrelevant. Latencies come from separate benchmark runs and should be read as observed timings. See the [challenge evaluation summary](evaluation/challenge_top_five_summary.json) for the grading notes and measurements.
 
 ### Mathematical presentation
 
@@ -262,9 +289,7 @@ Add `--steps` to the answer CLI to display given values, the source formula, sub
 .\.venv\Scripts\python.exe -m circuitscholar.answer --steps --query "What current flows through a 3 kΩ resistor with 6 V across it?"
 ```
 
-A future Streamlit view can iterate over `circuitscholar.math_presentation.format_solution(answer["calculation"])` and pass each section's `latex` directly to `st.latex`. Keep the original `answer["evidence"]` excerpts and page citations visible separately. The renderer covers the existing formula catalog.
-
-See [Focused Evidence Report](docs/focused-evidence-report.md) for the latest results.
+Streamlit renders those five steps with LaTeX, highlights the final answer and displays exact evidence with physical PDF-page citations in a separate panel. The renderer covers the existing formula catalog.
 
 ## Installation and Setup
 
@@ -333,7 +358,13 @@ Start the Streamlit app from the repository root and open `http://127.0.0.1:8501
 .\.venv\Scripts\python.exe -m streamlit run streamlit_app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
 ```
 
-Hybrid is the default and supplies 12 chunks to the structured answer engine. Challenge mode uses the local TinyBERT reranker to score 15 hybrid candidates and supply five chunks. See [Search Modes](#search-modes) for the one-time TinyBERT setup. Readiness and corpus counts come from the loaded index. The app reuses its models and indexes across conversations within the same process.
+Hybrid is the default and supplies 12 chunks to the structured answer engine. For the submission demo, complete the one-time TinyBERT setup below and select **Challenge reranking** in the sidebar. This scores 15 hybrid candidates and supplies five chunks. Readiness and corpus counts come from the loaded index.
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.compare_reranking --download-reranker --output artifacts/evaluation/setup
+```
+
+This downloads the optional local reranker and saves a retrieval comparison under the ignored setup directory. Wait for **Knowledge base ready** after selecting the mode in Streamlit.
 
 The CLI remains available.
 
@@ -369,12 +400,6 @@ Hybrid retrieval:
 .\.venv\Scripts\python.exe -m circuitscholar.search --method hybrid --query "What is Ohm's law?" --top-k 5
 ```
 
-Download and evaluate the optional reranker:
-
-```powershell
-.\.venv\Scripts\python.exe -m circuitscholar.compare_reranking --download-reranker
-```
-
 Reranked retrieval:
 
 ```powershell
@@ -407,7 +432,7 @@ These are suggested example inputs. The benchmark results above refer only to th
 Evaluate the app’s challenge mode independently of the historical hybrid benchmark.
 
 ```powershell
-.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --challenge-top-five --output artifacts/evaluation/milestone10
+.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --challenge-top-five --output artifacts/evaluation/reproduced-challenge
 ```
 
 On the existing frozen and independent sets, challenge mode answered 12/15 and 7/8 fully correctly, solved 7/7 numerical questions and abstained on all six unsupported prompts. The historical hybrid top-12 results were 12/15 and 8/8 fully correct. See the [challenge evaluation summary](evaluation/challenge_top_five_summary.json) for timings, citation checks and manual grading.
@@ -415,25 +440,25 @@ On the existing frozen and independent sets, challenge mode answered 12/15 and 7
 Vector baseline:
 
 ```powershell
-.\.venv\Scripts\python.exe -m circuitscholar.evaluate
+.\.venv\Scripts\python.exe -m circuitscholar.evaluate --output artifacts/evaluation/reproduced-vector
 ```
 
 Hybrid retrieval comparison:
 
 ```powershell
-.\.venv\Scripts\python.exe -m circuitscholar.compare_retrieval
+.\.venv\Scripts\python.exe -m circuitscholar.compare_retrieval --output artifacts/evaluation/reproduced-retrieval
 ```
 
 Reranking comparison:
 
 ```powershell
-.\.venv\Scripts\python.exe -m circuitscholar.compare_reranking
+.\.venv\Scripts\python.exe -m circuitscholar.compare_reranking --output artifacts/evaluation/reproduced-reranking
 ```
 
-Latest structured answer evaluation:
+Historical hybrid top-12 configuration:
 
 ```powershell
-.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --engine structured --output artifacts/evaluation/milestone8
+.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --engine structured --output artifacts/evaluation/reproduced-hybrid
 ```
 
 Frozen question files and their SHA-256 fingerprints are retained to support reproducible comparisons.
@@ -443,6 +468,7 @@ Frozen question files and their SHA-256 fingerprints are retained to support rep
 ```text
 CircuitScholar-AI/
 ├── circuitscholar/
+│   ├── application.py
 │   ├── pdf_extraction.py
 │   ├── chunking.py
 │   ├── ingest.py
@@ -457,6 +483,7 @@ CircuitScholar-AI/
 │   ├── grounding.py
 │   ├── structured_answers.py
 │   ├── numerical.py
+│   ├── math_presentation.py
 │   ├── answer.py
 │   └── evaluation modules
 ├── data/
@@ -466,6 +493,8 @@ CircuitScholar-AI/
 ├── evaluation/
 ├── tests/
 ├── docs/
+├── .streamlit/config.toml
+├── streamlit_app.py
 ├── requirements.txt
 ├── AGENTS.md
 ├── .env.example
@@ -483,19 +512,24 @@ Run the complete test suite:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Tests cover ingestion, metadata preservation, vector retrieval, hybrid search, reranking, grounding, structured answers, numerical calculations and focused evidence selection.
+Run after generating the corpus and indexes and setting up the local reranker. Tests cover ingestion, metadata preservation, retrieval, grounding, structured answers, mathematical formatting and backend integration.
 
-Latest recorded result: **44/44 tests passed**.
+Final validation on 2 December 2026 passed **52/52 tests in 97.543 seconds** on Windows. `python -m pip check` reported no broken requirements.
+
+The Milestone 11 Streamlit smoke test verified both retrieval modes, conceptual and numerical answers, unsupported questions, LaTeX rendering, physical-page citations, conversation reset and resource reuse.
+
+## Submission Media
+
+- Screenshots — add links manually.
+- Short demo video — add the reviewer-accessible link manually. Show a cited conceptual answer and a checked numerical solution in **Challenge reranking** mode.
 
 ## Known Limitations
 
 - Image-only tables and circuit diagrams are not fully interpreted.
 - Some stacked fractions and subscripts require visual verification.
 - Numerical reasoning is limited to supported formula patterns.
-- Two frozen benchmark questions remain incorrect, involving diode orientation and Zener-related evidence selection.
-- One frozen answer is partially correct.
-- Reranking improves Top-5 coverage but does not consistently improve earlier ranks.
-- The latest focused evidence selector introduces additional response latency.
+- The historical hybrid run gave two incorrect and one partially correct frozen answer. The challenge run gave two incorrect frozen answers, abstained on a case-sensitive definition and answered one independent transistor question incorrectly.
+- Reranking improved Top-5 supporting-page coverage on the frozen benchmark. Top-1, Top-3 and MRR@5 were lower than hybrid alone.
 - Benchmark results are based on a limited evaluation dataset and do not establish accuracy for all electronics questions.
 - Conversation history is kept in the current browser session. Each question is evaluated independently.
 - The five-chunk challenge mode can miss exact definitions or closely related concepts. Restart Streamlit after rebuilding local indexes so the process reloads them.
