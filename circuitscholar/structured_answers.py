@@ -167,7 +167,7 @@ def candidate_spans(question: str, hits: list[dict]) -> list[Candidate]:
 
 
 def structured_answer(question: str, hits: list[dict], corpus: dict[str, dict],
-                      similarity, verify=None) -> dict:
+                      similarity, verify=None, *, allow_adjacent_definitions: bool = True) -> dict:
     validate_query(question)
 
     def insufficient(reason):
@@ -189,7 +189,8 @@ def structured_answer(question: str, hits: list[dict], corpus: dict[str, dict],
     if len(quantities) >= 2 or (quantities and FRACTION.search(question)):
         return insufficient("unsupported_or_ambiguous_calculation")
 
-    definitions = definition_candidates(question, hits, corpus)
+    definition_sources = corpus if allow_adjacent_definitions else {hit["chunk_id"]: hit for hit in hits}
+    definitions = definition_candidates(question, hits, definition_sources)
     if definitions:
         try:
             evidence = [{"text": item.text, "citation": validate_excerpt(item, corpus),

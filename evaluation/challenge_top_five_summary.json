@@ -1,0 +1,121 @@
+{
+  "engine": "structured",
+  "frozen_sha256": "c4a6ded698b490307b60023ab2e763b035910346e976acdcf73a0e0dea64a519",
+  "unsupported_sha256": "e663c0878ec353dc11d1aff5d758229e2536cf471919b6412ba697ad1a51f4a7",
+  "independent_sha256": "acccd387dab12e70a99627636fc10b1b3227c75fc7a488ef55ae2fceb847ac6f",
+  "dataset_sha256": "92afc35d363d9212323819989285037e8294312f11a10ffbc8a26593995b2877",
+  "retrieval_top_k": 5,
+  "reranker_enabled": true,
+  "cpu_threads": 4,
+  "retrieval_load_seconds": 23.23910160001833,
+  "generator_load_seconds": null,
+  "memory_bytes": {
+    "before_models": {
+      "working_set": 102309888,
+      "peak_working_set": 102309888,
+      "private_commit": 1945735168
+    },
+    "retrieval_loaded": {
+      "working_set": 519929856,
+      "peak_working_set": 519929856,
+      "private_commit": 2923708416
+    },
+    "engine_loaded": {
+      "working_set": 519929856,
+      "peak_working_set": 519929856,
+      "private_commit": 2923708416
+    },
+    "after_run": {
+      "working_set": 690171904,
+      "peak_working_set": 715403264,
+      "private_commit": 3034746880
+    }
+  },
+  "subsets": {
+    "frozen": {
+      "supported_count": 15,
+      "unsupported_count": 4,
+      "supported_statuses": {
+        "answered": 11,
+        "calculated": 3,
+        "insufficient_evidence": 1
+      },
+      "unsupported_abstentions": 4,
+      "valid_citations": 14,
+      "citations": 14,
+      "expected_page_cited": 11,
+      "numeric_correct": 3,
+      "numeric_count": 3,
+      "timing_ms": {
+        "retrieval_ms": {
+          "mean": 113.35454210271372,
+          "median": 99.92770000826567,
+          "max": 178.64900000859052
+        },
+        "answer_ms": {
+          "mean": 203.56078947110004,
+          "median": 221.3291999651119,
+          "max": 558.1095999805257
+        },
+        "end_to_end_ms": {
+          "mean": 316.9153315738138,
+          "median": 312.7241999609396,
+          "max": 729.2222999967635
+        }
+      },
+      "manual_correctness": {
+        "correct": 12,
+        "partial": 0,
+        "incorrect": 2,
+        "abstained": 1
+      },
+      "irrelevant_citations": 2
+    },
+    "independent": {
+      "supported_count": 8,
+      "unsupported_count": 2,
+      "supported_statuses": {
+        "calculated": 4,
+        "answered": 4
+      },
+      "unsupported_abstentions": 2,
+      "valid_citations": 8,
+      "citations": 8,
+      "expected_page_cited": 7,
+      "numeric_correct": 4,
+      "numeric_count": 4,
+      "timing_ms": {
+        "retrieval_ms": {
+          "mean": 102.03276000684127,
+          "median": 92.245850013569,
+          "max": 164.23659992869943
+        },
+        "answer_ms": {
+          "mean": 159.08602999988943,
+          "median": 1.3414499699138105,
+          "max": 766.7954999487847
+        },
+        "end_to_end_ms": {
+          "mean": 261.1187900067307,
+          "median": 99.0527500398457,
+          "max": 884.4165999908
+        }
+      },
+      "manual_correctness": {
+        "correct": 7,
+        "partial": 0,
+        "incorrect": 1,
+        "abstained": 0
+      },
+      "irrelevant_citations": 1
+    }
+  },
+  "reranked_candidates": 15,
+  "manual_review_notes": {
+    "Q09": "Cited a different rectifier arrangement and half-cycle.",
+    "Q10": "Cited dielectric breakdown instead of Zener regulation.",
+    "Q11": "Abstained after the case-sensitive definitions were unavailable in the five candidates.",
+    "I07": "Cited a different transistor type and omitted the requested JFET behavior."
+  },
+  "comparison": "Historical Milestone 8 hybrid top-12 figures are preserved in docs/focused-evidence-report.md."
+}

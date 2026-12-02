@@ -327,6 +327,16 @@ The first execution downloads the embedding model. Subsequent runs can reuse the
 
 ### 7. Run the Electronics Assistant
 
+Start the Streamlit app from the repository root and open `http://127.0.0.1:8501`.
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
+```
+
+Hybrid is the default and supplies 12 chunks to the structured answer engine. Challenge mode uses the local TinyBERT reranker to score 15 hybrid candidates and supply five chunks. See [Search Modes](#search-modes) for the one-time TinyBERT setup. Readiness and corpus counts come from the loaded index. The app reuses its models and indexes across conversations within the same process.
+
+The CLI remains available.
+
 ```powershell
 .\.venv\Scripts\python.exe -m circuitscholar.answer --query "What is Ohm's law?"
 ```
@@ -393,6 +403,14 @@ Reranked retrieval:
 These are suggested example inputs. The benchmark results above refer only to the evaluated question sets.
 
 ## Reproducing the Evaluation
+
+Evaluate the app’s challenge mode independently of the historical hybrid benchmark.
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --challenge-top-five --output artifacts/evaluation/milestone10
+```
+
+On the existing frozen and independent sets, challenge mode answered 12/15 and 7/8 fully correctly, solved 7/7 numerical questions and abstained on all six unsupported prompts. The historical hybrid top-12 results were 12/15 and 8/8 fully correct. See the [challenge evaluation summary](evaluation/challenge_top_five_summary.json) for timings, citation checks and manual grading.
 
 Vector baseline:
 
@@ -479,7 +497,8 @@ Latest recorded result: **44/44 tests passed**.
 - Reranking improves Top-5 coverage but does not consistently improve earlier ranks.
 - The latest focused evidence selector introduces additional response latency.
 - Benchmark results are based on a limited evaluation dataset and do not establish accuracy for all electronics questions.
-- Streamlit integration and final application-level testing are pending.
+- Conversation history is kept in the current browser session. Each question is evaluated independently.
+- The five-chunk challenge mode can miss exact definitions or closely related concepts. Restart Streamlit after rebuilding local indexes so the process reloads them.
 
 ## Future Enhancements
 

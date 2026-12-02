@@ -15,6 +15,7 @@ from .evaluate_answers import distribution, read_unsupported, verify_answer
 from .generation import LocalGenerator
 from .grounding import LABELS, PASSAGES, SELECTION, answer_question, select_windows
 from .numerical import FORMULAS, formula_citation
+from .reranker import RERANK_LIMIT
 from .process_memory import memory_bytes
 from .structured_answers import EVIDENCE_DEPTH, structured_answer
 
@@ -64,6 +65,9 @@ def verify_structured(answer, hits, corpus, page_counts) -> list[bool]:
 
 
 def run(args):
+    challenge = getattr(args, "challenge_top_five", False)
+    if challenge and (args.engine != "structured" or args.rerank):
+        raise ValueError("Use --challenge-top-five with the structured engine and without --rerank.")
     frozen, frozen_hash = load_benchmark(args.benchmark, args.freeze)
     unsupported, unsupported_hash = read_unsupported(args.unsupported)
     independent, independent_hash = load_independent(args.independent)
@@ -73,6 +77,15 @@ def run(args):
     measurements = {"before_models": memory_bytes()}
     start = perf_counter()
     retriever, store, embedder = load_retrieval_stack(args)
+    application = None
+    if challenge:
+        from .application import AnswerApplication, RERANKED, Resources
+        from .reranker import DEFAULT_RERANKER
+
+        config = Resources(chunks=args.chunks, index=args.index, model_dir=args.model_dir,
+                           reranker_dir=args.reranker_dir or DEFAULT_RERANKER, threads=args.threads)
+        application = AnswerApplication(config, retriever, store.chunks, embedder)
+        _, limit = application.retriever(RERANKED)
     retrieval_load = perf_counter() - start
     measurements["retrieval_loaded"] = memory_bytes()
     corpus = {chunk["chunk_id"]: chunk for chunk in store.chunks}
@@ -87,10 +100,8 @@ def run(args):
             page_counts[filename] = pdf.page_count
     for formula_id in FORMULAS:
         formula_citation({"formula_id": formula_id}, corpus)
-    if args.engine == "qwen":
-        limit = PASSAGES
-    else:
-        limit = EVIDENCE_DEPTH
+    if not challenge:
+        limit = PASSAGES if args.engine == "qwen" else EVIDENCE_DEPTH
 
     def answer(query, hits, trace):
         if args.engine != "qwen":
@@ -105,17 +116,25 @@ def run(args):
         return answer_question(query, hits, choose)
 
     warm = "How is electrical resistance defined?"
-    answer(warm, retriever.search(warm, limit), {})
+    if application:
+        application.answer(warm, RERANKED)
+    else:
+        answer(warm, retriever.search(warm, limit), {})
     rows = []
     for dataset, questions in datasets.items():
         for q in questions:
             query = q["question"]
-            start = perf_counter()
-            hits = retriever.search(query, limit)
-            retrieved = perf_counter()
             trace = {}
-            response = answer(query, hits, trace)
-            end = perf_counter()
+            if application:
+                response, hits = application.answer_with_hits(query, RERANKED)
+                retrieval_ms, total_ms = response["retrieval_ms"], response["latency_ms"]
+            else:
+                start = perf_counter()
+                hits = retriever.search(query, limit)
+                retrieved = perf_counter()
+                response = answer(query, hits, trace)
+                end = perf_counter()
+                retrieval_ms, total_ms = (retrieved - start) * 1000, (end - start) * 1000
             if args.engine == "qwen":
                 options = dict(zip(LABELS, select_windows(query, hits)))
                 trace["option_chunks"] = {key: item.chunk_id for key, item in options.items()}
@@ -145,16 +164,15 @@ def run(args):
                          "expected_page_cited": any(map(expected_page, citations)),
                          "expected_page_retrieved": any(map(expected_page, hits)),
                          "numeric_correct": numerical_correct,
-                         "retrieval_ms": (retrieved - start) * 1000,
-                         "answer_ms": (end - retrieved) * 1000,
-                         "end_to_end_ms": (end - start) * 1000, "trace": trace})
+                         "retrieval_ms": retrieval_ms, "answer_ms": total_ms - retrieval_ms,
+                         "end_to_end_ms": total_ms, "trace": trace})
             print(f"{dataset} {q['question_id']}: {response['status']}", flush=True)
 
     measurements["after_run"] = memory_bytes()
     summary = {
         "engine": args.engine, "frozen_sha256": frozen_hash, "unsupported_sha256": unsupported_hash,
         "independent_sha256": independent_hash, "dataset_sha256": store.manifest["dataset_sha256"],
-        "retrieval_top_k": limit, "reranker_enabled": args.rerank,
+        "retrieval_top_k": limit, "reranker_enabled": args.rerank or challenge,
         "cpu_threads": args.threads, "retrieval_load_seconds": retrieval_load,
         "generator_load_seconds": generator_load, "memory_bytes": measurements,
         "subsets": {},
@@ -178,6 +196,9 @@ def run(args):
         }
     args.output.mkdir(parents=True, exist_ok=True)
     stem = f"answer_quality_{args.engine}_{args.dataset}"
+    if challenge:
+        summary["reranked_candidates"] = RERANK_LIMIT
+        stem += "_challenge_top_five"
     with (args.output / f"{stem}.jsonl").open("w", encoding="utf-8") as handle:
         for row in rows:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -188,6 +209,8 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--challenge-top-five", action="store_true",
+                        help="Use the app's rerank-15, answer-from-five configuration")
     answer_arguments(parser)
     parser.add_argument("--engine", choices=("structured", "qwen", "verified"), default="structured")
     parser.add_argument("--dataset", choices=("all", "frozen", "independent"), default="all")
