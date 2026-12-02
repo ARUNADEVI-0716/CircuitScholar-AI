@@ -1,0 +1,17 @@
+*.pdf
+*.PDF
+/data/raw/*
+!/data/raw/.gitkeep
+/data/processed/
+/artifacts/
+/tmp/
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
+__pycache__/
+*.py[cod]
+.pytest_cache/

@@ -1,0 +1,72 @@
+# CircuitScholar AI
+
+An Electronics Book Assistant for diploma and B.E. electronics students, built as a solo entry for the EDIO Labs / SVCE AI & Research Internship challenge.
+
+## Official challenge requirements
+
+Source: EDIO Labs / SVCE, *Build an Electronics Book Assistant*, PDF page 1 of the supplied challenge brief.
+
+| Area | Requirement |
+|---|---|
+| Book chat | Answer from the two supplied James M. Fiore textbooks. Cite the textbook title and PDF page. Explicitly say when the textbooks do not support an answer. |
+| Hybrid search | Combine vector search with BM25, rerank the top 15 candidates, and pass the best five to the answer model. The brief suggests solo entrants can defer reranking initially. The project plan retains it. |
+| Calculator | Use SymPy for numerical steps and cite the source page for textbook formulas. |
+| Evaluation | Use the same 10–15 questions for vector-only and improved retrieval. Report top-5 hit rate in one comparison table. A hit requires the expected supporting page in the first five results. |
+| Deliverables | Submit a repository containing the working app and setup instructions, a README with an architecture diagram and baseline versus improved results, and a short demo video. Make both links accessible to reviewers. Keep the PDFs out of the repository. |
+| Submission | Original applicants only. Submit once per team or solo entrant during the 2 December 2026 window from 2:00 PM to 11:59 PM IST. The Electronics Reference Pack is optional. [Official submission form](https://docs.google.com/forms/d/e/1FAIpQLSdVr2Zmajcgcy51yypHnzruthp5STiWpDPQrUCqq3-oapJ7aA/viewform) |
+
+The brief suggests validating prose, equations, and tables first, then chunking by section into `chunks.jsonl` with document, section, and page metadata. It targets a basic end-to-end answer by 4 hours 30 minutes of build time. Circuit image understanding, multilingual support, a component database, and quizzes are future work.
+
+## Milestone 1 setup on Windows
+
+From the project root in PowerShell, place the two named PDFs from the official archive in `data/raw/`. With Python 3.11 installed, create the environment if needed and install the milestone dependency.
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+The assessment runs locally on CPU and needs no API key. The [extraction report](docs/pdf-assessment.md) includes the command, sample pages, and observed results.
+
+| Path | Purpose |
+|---|---|
+| `circuitscholar/` | Python package with the PDF audit entry point |
+| `data/raw/` | Local copies of the official PDFs |
+| `data/processed/` | Planned local chunks and indexes |
+| `artifacts/pdf-audit/` | Generated JSON metrics and sample TXT/PNG pairs |
+| `docs/` | Verified assessment findings |
+
+## Proposed architecture
+
+```mermaid
+flowchart LR
+    PDF[Fiore PDFs] --> Extract[PyMuPDF extraction and section chunking]
+    Extract --> Chunks[chunks.jsonl with title, section, and PDF page]
+    Chunks --> Dense[BGE-small and FAISS CPU]
+    Chunks --> Sparse[BM25]
+    UI[Streamlit] --> Dense
+    UI --> Sparse
+    Dense --> RRF[Reciprocal Rank Fusion]
+    Sparse --> RRF
+    RRF --> Rerank[Cross-encoder reranks top 15]
+    Rerank --> Gemini[Gemini receives up to 5 evidence passages]
+    Gemini --> Calc[SymPy calculation when needed]
+    Gemini --> Verify[Citation validation and evidence fallback]
+    Calc --> Verify
+    Verify --> UI
+```
+
+Persist indexes locally and cache model loading. Use CPU inference, bounded batches, and rerank at most 15 candidates per query. Benchmark on the target Windows Intel i5 before declaring performance acceptable. Gemini handles language generation remotely. Preserve physical 1-based PDF page identifiers through indexing and use only retrieved, verified references in answers.
+
+## Milestones and acceptance criteria
+
+| Milestone | Acceptance criteria |
+|---|---|
+| 1. Brief and extraction audit | Verify the brief, scan every page of both PDFs, visually compare prose, equations, and tables in each, and record reproducible metrics and limitations. |
+| 2. Structured ingestion | Write `chunks.jsonl` with stable IDs, textbook title, section, and physical page metadata. Spot-check sample chunks against their source pages and flag uncertain formulas and table cells. |
+| 3. Vector baseline and grounded answer | Build a reusable FAISS CPU index with BGE-small. Demonstrate a Gemini answer with a verified title/page citation and a missing-evidence response. |
+| 4. Hybrid search and calculation | Fuse FAISS and BM25 rankings with RRF, rerank the top 15 unique candidates, and send up to five evidence passages. Verify SymPy calculations against known cases with cited formulas and units. |
+| 5. UI and evaluation | Run Streamlit with answer and sources panels on Windows CPU. Freeze 10–15 questions with verified expected title/page pairs and report measured vector-only and improved top-5 hit rates using the same questions. |
+| 6. Submission readiness | Verify fresh setup, README diagram and results, PDF and secret exclusions, and reviewer access to the repository and demo links. Submit once through the official form. |
+
+Validate each milestone and obtain approval before starting the next one.
