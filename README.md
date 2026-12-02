@@ -521,8 +521,13 @@ The Milestone 11 Streamlit smoke test verified both retrieval modes, conceptual 
 ## Submission Media
 
 - Screenshots — add links manually.
-- Short demo video — add the reviewer-accessible link manually. Show a cited conceptual answer and a checked numerical solution in **Challenge reranking** mode.
+## Demo Video
 
+[Watch the CircuitScholar AI Demo](https://drive.google.com/file/d/1l5f8Sv2nI58XXZdpqryfgIsQxTP1akHW/view?usp=sharing)
+
+The demo covers the application architecture, retrieval evaluation,
+conceptual question answering, step-by-step numerical solutions,
+textbook citations, and insufficient-evidence handling.
 ## Known Limitations
 
 - Image-only tables and circuit diagrams are not fully interpreted.
