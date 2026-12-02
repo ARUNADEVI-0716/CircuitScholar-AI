@@ -519,8 +519,19 @@ Final validation on 2 December 2026 passed **52/52 tests in 97.543 seconds** on 
 The Milestone 11 Streamlit smoke test verified both retrieval modes, conceptual and numerical answers, unsupported questions, LaTeX rendering, physical-page citations, conversation reset and resource reuse.
 
 ## Submission Media
+### Application Homepage
+<img width="1900" height="927" alt="Screenshot 2026-12-02 212446" src="https://github.com/user-attachments/assets/18735b85-087e-4bda-a8be-e776fbb6c9d0" />
 
-- Screenshots — add links manually.
+### Conceptual Question Answering
+<img width="1887" height="862" alt="Screenshot 2026-12-02 221719" src="https://github.com/user-attachments/assets/254fd3d8-78a0-4f7c-81ef-47d186547362" />
+
+### Step-by-Step Numerical Solution
+<img width="1882" height="910" alt="Screenshot 2026-12-02 212538" src="https://github.com/user-attachments/assets/56a219e2-f537-455c-995a-a4de5687f3d0" />
+
+### Retrieval and Evaluation Results
+<img width="1862" height="836" alt="Screenshot 2026-12-02 212603" src="https://github.com/user-attachments/assets/e0078640-2590-4cb5-bdc3-c0237a2df329" />
+
+
 ## Demo Video
 
 [Watch the CircuitScholar AI Demo](https://drive.google.com/file/d/1l5f8Sv2nI58XXZdpqryfgIsQxTP1akHW/view?usp=sharing)
