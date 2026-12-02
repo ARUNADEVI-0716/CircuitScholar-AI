@@ -17,9 +17,9 @@ Source: EDIO Labs / SVCE, *Build an Electronics Book Assistant*, PDF page 1 of t
 
 The brief suggests validating prose, equations, and tables first, then chunking by section into `chunks.jsonl` with document, section, and page metadata. It targets a basic end-to-end answer by 4 hours 30 minutes of build time. Circuit image understanding, multilingual support, a component database, and quizzes are future work.
 
-## Milestone 1 setup on Windows
+## Setup on Windows
 
-From the project root in PowerShell, place the two named PDFs from the official archive in `data/raw/`. With Python 3.11 installed, create the environment if needed and install the milestone dependency.
+From the project root in PowerShell, place the two named PDFs from the official archive in `data/raw/`. With Python 3.11 installed, create the environment if needed and install the dependencies.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -28,12 +28,27 @@ py -3.11 -m venv .venv
 
 The assessment runs locally on CPU and needs no API key. The [extraction report](docs/pdf-assessment.md) includes the command, sample pages, and observed results.
 
+## Regenerate and validate the ingestion dataset
+
+```powershell
+New-Item -ItemType Directory -Force artifacts/ingestion | Out-Null
+curl.exe -fL -o artifacts/ingestion/bge-tokenizer.json https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/88885630388d6249d876a3ab145b78b34665b79a/tokenizer.json
+.\.venv\Scripts\python.exe -m circuitscholar.ingest
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+The tokenizer download is needed once. Subsequent ingestion runs use the pinned file locally. Every chunk stays on a single physical PDF page and carries source block coordinates. See the [ingestion report](docs/ingestion-report.md) for results, quality flags, configuration, and the verified-transcription format.
+
+Milestone 2 processed all **859 PDF pages** and generated **1,337 chunks** covering **857 pages** in **47.541 seconds**. The maximum was 488 tokens including special tokens. Two page-number-only pages were retained in the page dataset. The run found zero duplicate IDs, missing required citation fields, or oversized chunks.
+
 | Path | Purpose |
 |---|---|
-| `circuitscholar/` | Python package with the PDF audit entry point |
+| `circuitscholar/` | PDF audit, coordinate extraction, chunking, and ingestion CLI |
 | `data/raw/` | Local copies of the official PDFs |
-| `data/processed/` | Planned local chunks and indexes |
+| `data/processed/` | Generated page and chunk JSONL records |
 | `artifacts/pdf-audit/` | Generated JSON metrics and sample TXT/PNG pairs |
+| `artifacts/ingestion/` | Local tokenizer, dataset metrics, and page quality flags |
+| `tests/` | Unit and full-corpus ingestion checks |
 | `docs/` | Verified assessment findings |
 
 ## Proposed architecture
