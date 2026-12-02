@@ -2,7 +2,7 @@
 
 ## Reproduction
 
-Follow the [Windows setup and tokenizer download](../README.md#regenerate-and-validate-the-ingestion-dataset), then run these commands from the repository root.
+Follow the [Windows setup and tokenizer download](../README.md#installation-and-setup), then run these commands from the repository root.
 
 ```powershell
 .\.venv\Scripts\python.exe -m circuitscholar.ingest

@@ -1,145 +1,487 @@
 # CircuitScholar AI
 
-An Electronics Book Assistant for diploma and B.E. electronics students, built as a solo entry for the EDIO Labs / SVCE AI & Research Internship challenge.
+**An evidence-grounded electronics learning assistant**
 
-## Official challenge requirements
+CircuitScholar AI is a CPU-friendly Electronics Book Assistant designed for diploma and B.E. electronics students. It answers textbook-based questions, provides traceable source citations and solves supported numerical problems using symbolic mathematics.
 
-Source: EDIO Labs / SVCE, *Build an Electronics Book Assistant*, PDF page 1 of the supplied challenge brief.
+Developed as a solo submission for the **EDIO Labs × SVCE AI & Research Internship Challenge 2026**.
 
-| Area | Requirement |
+## Project Overview
+
+Electronics students often spend considerable time searching through lengthy textbooks to understand concepts, identify formulas and solve numerical problems.
+
+CircuitScholar AI addresses this problem by combining semantic retrieval, keyword search, evidence selection and symbolic computation into a single question-answering system.
+
+Unlike a general-purpose chatbot, the system grounds its answers in the supplied textbooks and provides the textbook title and physical PDF page number for verification.
+
+## Key Features
+
+- Textbook-grounded conceptual question answering.
+- Semantic search using BGE embeddings and FAISS.
+- BM25 keyword retrieval.
+- Hybrid retrieval using Reciprocal Rank Fusion.
+- Cross-encoder reranking of the top 15 candidates.
+- Focused evidence selection with source-offset validation.
+- Step-by-step numerical calculations using SymPy.
+- Textbook title and physical PDF-page citations.
+- Insufficient-evidence detection.
+- Local CPU inference without a mandatory external LLM API.
+- Reproducible retrieval and answer-quality evaluation.
+
+## Knowledge Sources
+
+The system uses two electronics textbooks authored by James M. Fiore.
+
+| Textbook | PDF pages | Generated chunks |
+|---|---:|---:|
+| DC Electrical Circuit Analysis | 374 | 609 |
+| Semiconductor Devices | 485 | 728 |
+| **Total** | **859** | **1,337** |
+
+The original textbooks are excluded from this repository. Users must place their copies from the official challenge archive in the local data directory.
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    subgraph Offline["Offline Knowledge Preparation"]
+        A["Electronics Textbooks"] --> B["PyMuPDF Extraction"]
+        B --> C["Cleaning and Page-Aware Chunking"]
+        C --> D["Chunks with Citation Metadata"]
+        D --> E["BGE Embeddings and FAISS"]
+        D --> F["BM25 Keyword Index"]
+    end
+
+    subgraph Runtime["Question Answering Pipeline"]
+        Q["User Question"] --> G["Semantic Retrieval"]
+        Q --> H["Keyword Retrieval"]
+        E --> G
+        F --> H
+        G --> I["Reciprocal Rank Fusion"]
+        H --> I
+        I --> J{"Reranking Enabled?"}
+        J -->|Yes| K["TinyBERT: Top 15 to Top 5"]
+        J -->|No| L["Hybrid Candidates"]
+        K --> M["Focused Evidence Selection"]
+        L --> M
+        M --> N{"Question Type"}
+        N -->|Conceptual| O["Structured Answer Engine"]
+        N -->|Numerical| P["SymPy Calculator"]
+        O --> R["Evidence and Citation Validation"]
+        P --> R
+        R --> S{"Sufficient Evidence?"}
+        S -->|Yes| T["Answer with Citations"]
+        S -->|No| U["Insufficient Evidence"]
+    end
+```
+
+The existing Python answer pipeline is functional through the command-line interface. Streamlit integration is planned as the final application layer.
+
+## Technology Stack
+
+| Component | Technology |
 |---|---|
-| Book chat | Answer from the two supplied James M. Fiore textbooks. Cite the textbook title and PDF page. Explicitly say when the textbooks do not support an answer. |
-| Hybrid search | Combine vector search with BM25, rerank the top 15 candidates, and pass the best five to the answer model. The brief suggests solo entrants can defer reranking initially. The project plan retains it. |
-| Calculator | Use SymPy for numerical steps and cite the source page for textbook formulas. |
-| Evaluation | Use the same 10–15 questions for vector-only and improved retrieval. Report top-5 hit rate in one comparison table. A hit requires the expected supporting page in the first five results. |
-| Deliverables | Submit a repository containing the working app and setup instructions, a README with an architecture diagram and baseline versus improved results, and a short demo video. Make both links accessible to reviewers. Keep the PDFs out of the repository. |
-| Submission | Original applicants only. Submit once per team or solo entrant during the 2 December 2026 window from 2:00 PM to 11:59 PM IST. The Electronics Reference Pack is optional. [Official submission form](https://docs.google.com/forms/d/e/1FAIpQLSdVr2Zmajcgcy51yypHnzruthp5STiWpDPQrUCqq3-oapJ7aA/viewform) |
+| Programming language | Python 3.11 |
+| PDF processing | PyMuPDF |
+| Tokenization | Hugging Face Tokenizers |
+| Embedding model | BAAI/bge-small-en-v1.5 |
+| Vector search | FAISS CPU |
+| Keyword search | BM25 |
+| Hybrid ranking | Reciprocal Rank Fusion |
+| Cross-encoder | ms-marco-TinyBERT-L2-v2 |
+| Default answer engine | Structured evidence-grounded reasoning |
+| Experimental generator | Qwen2.5-0.5B-Instruct |
+| Symbolic mathematics | SymPy |
+| Model execution | PyTorch, Transformers, Sentence Transformers |
+| Automated testing | Python unittest |
+| Version control | Git and GitHub |
 
-The brief suggests validating prose, equations, and tables first, then chunking by section into `chunks.jsonl` with document, section, and page metadata. It targets a basic end-to-end answer by 4 hours 30 minutes of build time. Circuit image understanding, multilingual support, a component database, and quizzes are future work.
+## Textbook Processing
 
-## Setup on Windows
+The ingestion pipeline extracts native PDF text using coordinate-aware processing and preserves physical page-level provenance.
 
-From the project root in PowerShell, place the two named PDFs from the official archive in `data/raw/`. With Python 3.11 installed, create the environment if needed and install the dependencies.
+Each chunk includes a unique identifier, textbook identity, physical PDF page, available section information, source-block references and extraction quality flags.
+
+| Ingestion metric | Result |
+|---|---:|
+| PDF pages processed | 859/859 |
+| Pages represented by chunks | 857 |
+| Total chunks | 1,337 |
+| Mean chunk length | 248.88 tokens |
+| Maximum chunk length | 488 tokens |
+| Duplicate chunk IDs | 0 |
+| Missing required citation fields | 0 |
+| Oversized chunks | 0 |
+| Ingestion time | 47.541 seconds |
+
+Chunks target approximately 375 tokens with up to 60 tokens of overlap. Each chunk remains within a single physical PDF page to preserve unambiguous citations.
+
+Two pages containing only page-number footers were retained in the page records without generating meaningless chunks.
+
+See [Ingestion Report](docs/ingestion-report.md) for implementation details.
+
+## Retrieval Strategy
+
+### Vector Search
+
+The BGE-small embedding model converts textbook chunks and user questions into normalized 384-dimensional vectors.
+
+FAISS IndexFlatIP performs similarity search over the textbook embeddings.
+
+### BM25 Keyword Search
+
+BM25 complements semantic retrieval by identifying exact terminology, component names and technical keywords.
+
+The implementation uses:
+
+- k1 = 1.2
+- b = 0.75
+
+### Hybrid Retrieval
+
+Reciprocal Rank Fusion combines the rankings produced by vector search and BM25.
+
+The fusion constant is 60, with an initial candidate depth of 20 per retrieval method.
+
+### Cross-Encoder Reranking
+
+The lightweight TinyBERT cross-encoder evaluates the relevance of the top 15 fused candidates and returns the highest-ranked five.
+
+The reranker contains approximately 4.39 million parameters and occupies approximately 18.5 MB locally.
+
+Reranking is configurable because it improves supporting-page coverage but introduces additional latency and can reduce early-rank performance.
+
+## Grounded Answer Generation
+
+The default structured answer engine selects focused textbook evidence rather than relying entirely on unconstrained language-model generation.
+
+It:
+
+1. Retrieves potentially relevant textbook passages.
+2. Identifies evidence matching the requested concept.
+3. Excludes review questions, unrelated headings and weak supplementary excerpts.
+4. Preserves case-sensitive technical symbols.
+5. Validates source offsets and citation metadata.
+6. Returns an answer or an insufficient-evidence response.
+
+An experimental Qwen2.5-0.5B-Instruct generator is also available. Evaluation showed that the structured engine achieved better answer correctness and lower CPU inference latency on the project benchmarks.
+
+Therefore, structured reasoning is the default answer-generation approach.
+
+## Numerical Problem Solving
+
+Supported numerical questions are handled using SymPy.
+
+The numerical pipeline identifies relevant quantities, selects a supported textbook formula, performs symbolic computation and returns the result with appropriate units and source citations.
+
+This reduces reliance on language-model arithmetic and makes supported calculations reproducible.
+
+The current solver supports a limited set of verified formula patterns rather than arbitrary circuit problems.
+
+## Performance Evaluation
+
+### Retrieval Benchmark
+
+A frozen benchmark of 15 independently verified supporting-page questions was used for all retrieval methods.
+
+The benchmark contains three questions from each category:
+
+- Direct conceptual questions.
+- Paraphrased questions.
+- Electronics terminology and components.
+- Numerical questions.
+- Comparison and explanation questions.
+
+Seven questions refer to DC Electrical Circuit Analysis and eight refer to Semiconductor Devices.
+
+A retrieval hit occurs when a returned chunk matches the expected textbook and physical PDF page.
+
+### Baseline vs. Improved Retrieval
+
+| Retrieval method | Top-1 hit rate | Top-3 hit rate | Top-5 hit rate | MRR@5 |
+|---|---:|---:|---:|---:|
+| Vector-only baseline | 40.0% | 80.0% | 80.0% | 0.5667 |
+| BM25 | 46.7% | 66.7% | 80.0% | 0.5856 |
+| Hybrid retrieval | **53.3%** | 80.0% | 80.0% | **0.6667** |
+| Hybrid + TinyBERT reranking | 46.7% | 60.0% | **86.7%** | 0.5711 |
+
+The reranked results use a candidate depth of 20 per retrieval method.
+
+The official Top-5 supporting-page hit rate improved from **12/15 to 13/15**, an increase of **6.7 percentage points** over vector-only retrieval.
+
+Hybrid retrieval improved Top-1 performance from 40.0% to 53.3% and achieved the highest MRR@5.
+
+Reranking improved Top-5 coverage but reduced Top-1, Top-3 and MRR compared with plain hybrid retrieval.
+
+Detailed results:
+
+- [Vector Baseline Report](docs/vector-baseline-report.md)
+- [Hybrid Retrieval Report](docs/hybrid-retrieval-report.md)
+- [Reranking Report](docs/reranking-report.md)
+
+### Answer Quality Evaluation
+
+Answer correctness was evaluated separately from retrieval accuracy.
+
+The evaluation contains 15 frozen supported questions, eight additional supported questions and six unsupported prompts.
+
+| Answer engine | Frozen benchmark | Independent benchmark | Exact numerical answers |
+|---|---:|---:|---:|
+| Qwen prototype | 3/15 (20.0%) | 2/8 (25.0%) | 0/7 |
+| Structured engine | 7/15 (46.7%) | 7/8 (87.5%) | 7/7 |
+| Focused evidence engine | **12/15 (80.0%)** | **8/8 (100%)** | **7/7** |
+
+The latest structured answer evaluation uses hybrid retrieval with 12 retrieved candidates and reranking disabled. These answer-quality results should not be interpreted as results from the reranked Top-5 retrieval configuration.
+
+### Latest Evidence Quality Results
+
+| Metric | Frozen set | Independent set |
+|---|---:|---:|
+| Fully correct answers | 12/15 | 8/8 |
+| Partially correct answers | 1 | 0 |
+| Incorrect answers | 2 | 0 |
+| Exact numerical answers | 3/3 | 4/4 |
+| Valid citation provenance | 16/16 | 8/8 |
+| Unsupported prompts rejected | 4/4 | 2/2 |
+| Mean warm response latency | 1.58 s | 1.17 s |
+| Median warm response latency | 1.83 s | 141 ms |
+
+Across both sets, 21 of 24 cited excerpts were fully relevant, one was partially relevant and two were irrelevant.
+
+Irrelevant excerpts decreased from 14/34 (41.2%) to 2/24 (8.3%) after focused evidence selection.
+
+Citation provenance measures whether citations correctly map to their source text. Semantic relevance is evaluated separately.
+
+All 44 automated tests passed at the end of Milestone 8.
+
+See [Focused Evidence Report](docs/focused-evidence-report.md) for the latest results.
+
+## Installation and Setup
+
+### Prerequisites
+
+- Python 3.11
+- Git
+- Internet access for initial dependency and model downloads
+- The two supplied electronics textbook PDFs
+
+The system was developed and evaluated on a Windows laptop with an Intel Core i5 processor using CPU inference.
+
+### 1. Clone the Repository
+
+```powershell
+git clone https://github.com/ARUNADEVI-0716/CircuitScholar-AI.git
+cd CircuitScholar-AI
+```
+
+### 2. Create the Python Environment
 
 ```powershell
 py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-The assessment runs locally on CPU and needs no API key. The [extraction report](docs/pdf-assessment.md) includes the command, sample pages, and observed results.
+### 3. Add the Textbooks
 
-## Regenerate and validate the ingestion dataset
+Place the following files from the official challenge archive in `data/raw/`:
+
+```text
+data/raw/
+    Fiore_DC_Electrical_Circuit_Analysis.pdf
+    Fiore_Semiconductor_Devices.pdf
+```
+
+The textbooks are not included in the GitHub repository.
+
+### 4. Download the Ingestion Tokenizer
 
 ```powershell
 New-Item -ItemType Directory -Force artifacts/ingestion | Out-Null
+
 curl.exe -fL -o artifacts/ingestion/bge-tokenizer.json https://huggingface.co/BAAI/bge-small-en-v1.5/resolve/88885630388d6249d876a3ab145b78b34665b79a/tokenizer.json
-.\.venv\Scripts\python.exe -m circuitscholar.ingest
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-The tokenizer download is needed once. Subsequent ingestion runs use the pinned file locally. Every chunk stays on a single physical PDF page and carries source block coordinates. See the [ingestion report](docs/ingestion-report.md) for results, quality flags, configuration, and the verified-transcription format.
+### 5. Generate the Textbook Dataset
 
-Milestone 2 processed all **859 PDF pages** and generated **1,337 chunks** covering **857 pages** in **47.541 seconds**. The maximum was 488 tokens including special tokens. Two page-number-only pages were retained in the page dataset. The run found zero duplicate IDs, missing required citation fields, or oversized chunks.
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.ingest
+```
 
-## Vector search and evaluation
-
-Use the existing `data/processed/chunks.jsonl` and ingestion tokenizer when available. After installing the updated requirements, run these commands from the project root in PowerShell.
+### 6. Build the Vector Index
 
 ```powershell
 .\.venv\Scripts\python.exe -m circuitscholar.build_index --download-model
-.\.venv\Scripts\python.exe -m circuitscholar.search --method vector --query "What is Ohm's law?" --top-k 5
-.\.venv\Scripts\python.exe -m circuitscholar.evaluate
-.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Use `--download-model` for the first build. Subsequent builds can reuse a verified index or cached vectors. The default CPU settings are `--batch-size 16 --threads 4`. Search and evaluation use local model files, verify the chunk fingerprint, and reject a stale index. The FAISS results preserve textbook identity and physical page numbers.
+The first execution downloads the embedding model. Subsequent runs can reuse the local model and generated index.
 
-The benchmark measures retrieval of independently verified supporting pages at the chunk ranks. The four unsupported prompts are reserved for later testing. See the [vector baseline report](docs/vector-baseline-report.md) for the measured results and reproducibility details.
-
-| Retrieval | Top-1 hit rate | Top-3 hit rate | Top-5 hit rate | MRR@5 |
-|---|---:|---:|---:|---:|
-| Vector-only baseline | 6/15 (40%) | 12/15 (80%) | 12/15 (80%) | 0.5667 |
-
-## Hybrid retrieval
-
-The search CLI defaults to hybrid retrieval. Use `--method vector` for the original vector baseline or `--method bm25` for keyword search. Compare the three on the same frozen questions:
+### 7. Run the Electronics Assistant
 
 ```powershell
-.\.venv\Scripts\python.exe -m circuitscholar.search --method hybrid --query "What is Ohm's law?" --top-k 5
-.\.venv\Scripts\python.exe -m circuitscholar.compare_retrieval
+.\.venv\Scripts\python.exe -m circuitscholar.answer --query "What is Ohm's law?"
 ```
 
-The comparison writes separate artifacts and preserves the original baseline. See the [hybrid retrieval report](docs/hybrid-retrieval-report.md) for measured results, timing, and the analysis of changed ranks.
-
-## Cross-encoder reranking
-
-TinyBERT adds an optional CPU reranking stage for the top 15 fused candidates. To compare reranked and plain hybrid retrieval across fixed candidate depths:
-
-```powershell
-.\.venv\Scripts\python.exe -m circuitscholar.compare_reranking --download-reranker
-.\.venv\Scripts\python.exe -m circuitscholar.search --method reranked --query "What is Ohm's law?" --top-k 5
-```
-
-Omit `--download-reranker` after the pinned local snapshot is available. See the [reranking report](docs/reranking-report.md) for candidate coverage, measured latency, and changes in ranking.
-
-## Evidence-grounded answers
-
-The CPU answer CLI defaults to structured answers with hybrid retrieval and the existing BGE model. It can combine two exact textbook excerpts, validate their physical PDF-page citations, and calculate supported circuit problems with SymPy. Use `--engine qwen` to run the Milestone 6 prototype or `--engine verified` to add a Qwen check to structured conceptual answers. Use `--rerank` to enable TinyBERT.
+Numerical example:
 
 ```powershell
 .\.venv\Scripts\python.exe -m circuitscholar.answer --query "What current flows through a 3 kΩ resistor with 6 V across it?"
-.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --engine structured
-.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --engine qwen
-.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --engine verified --dataset independent
+```
+
+The default structured answer engine does not require an external LLM API key.
+
+## Search Modes
+
+Vector-only retrieval:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.search --method vector --query "What is Ohm's law?" --top-k 5
+```
+
+BM25 retrieval:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.search --method bm25 --query "What is Ohm's law?" --top-k 5
+```
+
+Hybrid retrieval:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.search --method hybrid --query "What is Ohm's law?" --top-k 5
+```
+
+Download and evaluate the optional reranker:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.compare_reranking --download-reranker
+```
+
+Reranked retrieval:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.search --method reranked --query "What is Ohm's law?" --top-k 5
+```
+
+## Example Questions
+
+### Conceptual Questions
+
+- What is Ohm's law?
+- What is the difference between resistance and resistivity?
+- What is the SI unit of electric charge?
+- What is a semiconductor?
+
+### Numerical Questions
+
+- What current flows through a 3 kΩ resistor with 6 V across it?
+- Calculate the power dissipated by a resistor when voltage and current are known.
+
+### Unsupported Questions
+
+- Who won the latest FIFA World Cup?
+- What is today's stock market price of Apple?
+
+These are suggested example inputs. The benchmark results above refer only to the evaluated question sets.
+
+## Reproducing the Evaluation
+
+Vector baseline:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.evaluate
+```
+
+Hybrid retrieval comparison:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.compare_retrieval
+```
+
+Reranking comparison:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.compare_reranking
+```
+
+Latest structured answer evaluation:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --engine structured --output artifacts/evaluation/milestone8
+```
+
+Frozen question files and their SHA-256 fingerprints are retained to support reproducible comparisons.
+
+## Repository Structure
+
+```text
+CircuitScholar-AI/
+├── circuitscholar/
+│   ├── pdf_extraction.py
+│   ├── chunking.py
+│   ├── ingest.py
+│   ├── embeddings.py
+│   ├── vector_store.py
+│   ├── build_index.py
+│   ├── bm25.py
+│   ├── hybrid.py
+│   ├── reranker.py
+│   ├── search.py
+│   ├── generation.py
+│   ├── grounding.py
+│   ├── structured_answers.py
+│   ├── numerical.py
+│   ├── answer.py
+│   └── evaluation modules
+├── data/
+│   ├── raw/
+│   └── processed/
+├── artifacts/
+├── evaluation/
+├── tests/
+├── docs/
+├── requirements.txt
+├── AGENTS.md
+├── .env.example
+├── .gitignore
+└── README.md
+```
+
+Generated textbook content, model weights, embeddings, indexes and local environment files are excluded from version control.
+
+## Automated Testing
+
+Run the complete test suite:
+
+```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-The structured engine reuses the embedding model and loads no generator weights. To obtain Qwen for the two optional engines, use `evaluate_answers --download-generator` and send that historical evaluation to a separate folder with `--output`. The [Milestone 7 report](docs/answer-quality-report.md) documents formula coverage, measured answer quality, and limits. The [Milestone 6 report](docs/grounded-answers-report.md) preserves the original prototype results.
+Tests cover ingestion, metadata preservation, vector retrieval, hybrid search, reranking, grounding, structured answers, numerical calculations and focused evidence selection.
 
-| Path | Purpose |
-|---|---|
-| `circuitscholar/` | PDF ingestion, CPU vector search, and benchmark tooling |
-| `data/raw/` | Local copies of the official PDFs |
-| `data/processed/` | Generated page and chunk JSONL records |
-| `artifacts/pdf-audit/` | Generated JSON metrics and sample TXT/PNG pairs |
-| `artifacts/ingestion/` | Local tokenizer, dataset metrics, and page quality flags |
-| `artifacts/models/`, `artifacts/vector_index/` | Local model, embeddings, index, and row manifest |
-| `evaluation/` | Frozen supporting-page benchmark and separate unsupported prompts |
-| `tests/` | Unit and full-corpus checks |
-| `docs/` | Verified assessment findings |
+Latest recorded result: **44/44 tests passed**.
 
-## Proposed architecture
+## Known Limitations
 
-```mermaid
-flowchart LR
-    PDF[Fiore PDFs] --> Extract[PyMuPDF extraction and section chunking]
-    Extract --> Chunks[chunks.jsonl with title, section, and PDF page]
-    Chunks --> Dense[BGE-small and FAISS CPU]
-    Chunks --> Sparse[BM25]
-    UI[Streamlit] --> Dense
-    UI --> Sparse
-    Dense --> RRF[Reciprocal Rank Fusion]
-    Sparse --> RRF
-    RRF --> Choose[Structured evidence selection and checked formulas]
-    RRF --> Rerank[Optional cross-encoder reranks top 15]
-    Rerank --> Choose
-    Choose --> Verify[Exact excerpt validation and evidence fallback]
-    Verify --> UI
-```
+- Image-only tables and circuit diagrams are not fully interpreted.
+- Some stacked fractions and subscripts require visual verification.
+- Numerical reasoning is limited to supported formula patterns.
+- Two frozen benchmark questions remain incorrect, involving diode orientation and Zener-related evidence selection.
+- One frozen answer is partially correct.
+- Reranking improves Top-5 coverage but does not consistently improve earlier ranks.
+- The latest focused evidence selector introduces additional response latency.
+- Benchmark results are based on a limited evaluation dataset and do not establish accuracy for all electronics questions.
+- Streamlit integration and final application-level testing are pending.
 
-Retrieval, evidence selection, and calculation run locally. The answer CLI preserves exact excerpt offsets and physical PDF-page identifiers from the stored index.
+## Future Enhancements
 
-## Milestones and acceptance criteria
+- Circuit diagram understanding.
+- Advanced mathematical expression extraction.
+- Broader symbolic circuit-solving capabilities.
+- Multilingual question answering.
+- Interactive learning and practice quizzes.
+- Expanded textbook and component knowledge sources.
 
-| Milestone | Acceptance criteria |
-|---|---|
-| 1. Brief and extraction audit | Verify the brief, scan every page of both PDFs, visually compare prose, equations, and tables in each, and record reproducible metrics and limitations. |
-| 2. Structured ingestion | Write `chunks.jsonl` with stable IDs, textbook title, section, and physical page metadata. Spot-check sample chunks against their source pages and flag uncertain formulas and table cells. |
-| 3. Vector baseline and evaluation dataset | Build a reusable FAISS CPU index with BGE-small and measure retrieval on 15 frozen, independently verified supporting-page questions. |
-| 4. Hybrid retrieval | Compare FAISS, BM25, and reciprocal rank fusion on the frozen supporting-page benchmark. Verify that all methods preserve citation metadata. |
-| 5. Reranking and quality improvement | Rerank the top 15 fused candidates on CPU. Compare plain and reranked hybrid retrieval and measure candidate recall at fixed depths. |
-| 6. Evidence-grounded answers | Select and verify evidence from up to five retrieved chunks. Evaluate answer accuracy, citation provenance, evidence support, and abstention on the frozen questions and unsupported prompts. |
-| 7. Answer quality and numerical reasoning | Compare the Qwen prototype to structured answers, verify source-grounded SymPy calculations, and evaluate both on frozen and independent questions. |
-| 8. UI and submission readiness | Add Streamlit answer and sources panels, verify fresh setup and repository exclusions, and prepare the repository and demo links. |
+## Acknowledgements
 
-Validate each milestone and obtain approval before starting the next one.
+- EDIO Labs and SVCE for organizing the AI & Research Internship Challenge.
+- James M. Fiore for the electronics textbooks used as the knowledge sources.
+- The open-source communities behind PyMuPDF, FAISS, Hugging Face, PyTorch and SymPy.
