@@ -41,14 +41,35 @@ The tokenizer download is needed once. Subsequent ingestion runs use the pinned 
 
 Milestone 2 processed all **859 PDF pages** and generated **1,337 chunks** covering **857 pages** in **47.541 seconds**. The maximum was 488 tokens including special tokens. Two page-number-only pages were retained in the page dataset. The run found zero duplicate IDs, missing required citation fields, or oversized chunks.
 
+## Vector search and evaluation
+
+Use the existing `data/processed/chunks.jsonl` and ingestion tokenizer when available. After installing the updated requirements, run these commands from the project root in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.build_index --download-model
+.\.venv\Scripts\python.exe -m circuitscholar.search --query "What is Ohm's law?" --top-k 5
+.\.venv\Scripts\python.exe -m circuitscholar.evaluate
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Use `--download-model` for the first build. Subsequent builds can reuse a verified index or cached vectors. The default CPU settings are `--batch-size 16 --threads 4`. Search and evaluation use local model files, verify the chunk fingerprint, and reject a stale index. The FAISS results preserve textbook identity and physical page numbers.
+
+The benchmark measures retrieval of independently verified supporting pages at the chunk ranks. The four unsupported prompts are reserved for later testing. See the [vector baseline report](docs/vector-baseline-report.md) for the measured results and reproducibility details.
+
+| Retrieval | Top-1 hit rate | Top-3 hit rate | Top-5 hit rate | MRR@5 |
+|---|---:|---:|---:|---:|
+| Vector-only baseline | 6/15 (40%) | 12/15 (80%) | 12/15 (80%) | 0.5667 |
+
 | Path | Purpose |
 |---|---|
-| `circuitscholar/` | PDF audit, coordinate extraction, chunking, and ingestion CLI |
+| `circuitscholar/` | PDF ingestion, CPU vector search, and benchmark tooling |
 | `data/raw/` | Local copies of the official PDFs |
 | `data/processed/` | Generated page and chunk JSONL records |
 | `artifacts/pdf-audit/` | Generated JSON metrics and sample TXT/PNG pairs |
 | `artifacts/ingestion/` | Local tokenizer, dataset metrics, and page quality flags |
-| `tests/` | Unit and full-corpus ingestion checks |
+| `artifacts/models/`, `artifacts/vector_index/` | Local model, embeddings, index, and row manifest |
+| `evaluation/` | Frozen supporting-page benchmark and separate unsupported prompts |
+| `tests/` | Unit and full-corpus checks |
 | `docs/` | Verified assessment findings |
 
 ## Proposed architecture
@@ -79,9 +100,9 @@ Persist indexes locally and cache model loading. Use CPU inference, bounded batc
 |---|---|
 | 1. Brief and extraction audit | Verify the brief, scan every page of both PDFs, visually compare prose, equations, and tables in each, and record reproducible metrics and limitations. |
 | 2. Structured ingestion | Write `chunks.jsonl` with stable IDs, textbook title, section, and physical page metadata. Spot-check sample chunks against their source pages and flag uncertain formulas and table cells. |
-| 3. Vector baseline and grounded answer | Build a reusable FAISS CPU index with BGE-small. Demonstrate a Gemini answer with a verified title/page citation and a missing-evidence response. |
-| 4. Hybrid search and calculation | Fuse FAISS and BM25 rankings with RRF, rerank the top 15 unique candidates, and send up to five evidence passages. Verify SymPy calculations against known cases with cited formulas and units. |
-| 5. UI and evaluation | Run Streamlit with answer and sources panels on Windows CPU. Freeze 10–15 questions with verified expected title/page pairs and report measured vector-only and improved top-5 hit rates using the same questions. |
+| 3. Vector baseline and evaluation dataset | Build a reusable FAISS CPU index with BGE-small and measure retrieval on 15 frozen, independently verified supporting-page questions. |
+| 4. Hybrid search and calculation | Fuse FAISS and BM25 rankings with RRF, rerank the top 15 unique candidates, and pass up to five evidence passages to Gemini. Verify page citations, the missing-evidence response, and SymPy calculations. |
+| 5. UI and evaluation | Run Streamlit with answer and sources panels on Windows CPU. Compare measured top-5 hit rates using the frozen benchmark. |
 | 6. Submission readiness | Verify fresh setup, README diagram and results, PDF and secret exclusions, and reviewer access to the repository and demo links. Submit once through the official form. |
 
 Validate each milestone and obtain approval before starting the next one.

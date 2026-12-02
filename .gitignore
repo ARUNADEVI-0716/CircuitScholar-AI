@@ -4,6 +4,7 @@
 !/data/raw/.gitkeep
 /data/processed/
 /data/supplements/
+# Local audit, model snapshots, FAISS indexes, embeddings, and evaluation runs.
 /artifacts/
 /tmp/
 .venv/

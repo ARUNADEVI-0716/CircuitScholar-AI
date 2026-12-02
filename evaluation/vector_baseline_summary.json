@@ -1,0 +1,42 @@
+{
+  "question_count": 15,
+  "benchmark_sha256": "c4a6ded698b490307b60023ab2e763b035910346e976acdcf73a0e0dea64a519",
+  "dataset_sha256": "92afc35d363d9212323819989285037e8294312f11a10ffbc8a26593995b2877",
+  "embedding": {
+    "model_id": "BAAI/bge-small-en-v1.5",
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "dimensions": 384,
+    "device": "cpu",
+    "precision": "float32",
+    "normalized": true,
+    "max_tokens": 512,
+    "tokenizer_sha256": "d241a60d5e8f04cc1b2b3e9ef7a4921b27bf526d9f6050ab90f9267a1f9e5c66",
+    "weights_sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+    "query_instruction": "Represent this sentence for searching relevant passages: ",
+    "sentence_transformers": "5.1.2",
+    "torch": "2.15.0",
+    "transformers": "4.57.6"
+  },
+  "question_types": {
+    "direct": 3,
+    "paraphrased": 3,
+    "terminology_component": 3,
+    "numerical": 3,
+    "comparison_explanation": 3
+  },
+  "books": {
+    "fiore-dc": 7,
+    "fiore-semiconductor": 8
+  },
+  "cpu_threads": 4,
+  "timing": "Warm query encoding and FAISS top-five retrieval",
+  "top_1_hits": 6,
+  "top_3_hits": 12,
+  "top_5_hits": 12,
+  "top_1_hit_rate": 0.4,
+  "top_3_hit_rate": 0.8,
+  "top_5_hit_rate": 0.8,
+  "mrr_at_5": 0.5666666666666667,
+  "mean_query_latency_ms": 47.13164000228668,
+  "median_query_latency_ms": 47.535100020468235
+}

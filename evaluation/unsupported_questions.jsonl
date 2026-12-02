@@ -1,0 +1,4 @@
+{"question_id":"U01","question":"What is the current retail price of a 2N3055 at a shop in Chennai today?","question_type":"unsupported","verification_notes":"Live retail prices require an external current source."}
+{"question_id":"U02","question":"Which FAISS index and embedding batch size does CircuitScholar AI use?","question_type":"unsupported","verification_notes":"Project implementation details are outside the textbook corpus."}
+{"question_id":"U03","question":"What is the exact measured forward voltage of the diode on my desk right now?","question_type":"unsupported","verification_notes":"An individual unmeasured device needs observations and test conditions."}
+{"question_id":"U04","question":"What score did my team receive in the EDIO Labs internship challenge?","question_type":"unsupported","verification_notes":"Private contest results require an external record."}
