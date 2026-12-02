@@ -1,0 +1,317 @@
+{
+  "structured": {
+    "engine": "structured",
+    "frozen_sha256": "c4a6ded698b490307b60023ab2e763b035910346e976acdcf73a0e0dea64a519",
+    "unsupported_sha256": "e663c0878ec353dc11d1aff5d758229e2536cf471919b6412ba697ad1a51f4a7",
+    "independent_sha256": "acccd387dab12e70a99627636fc10b1b3227c75fc7a488ef55ae2fceb847ac6f",
+    "dataset_sha256": "92afc35d363d9212323819989285037e8294312f11a10ffbc8a26593995b2877",
+    "retrieval_top_k": 12,
+    "reranker_enabled": false,
+    "cpu_threads": 4,
+    "retrieval_load_seconds": 17.033850400010124,
+    "generator_load_seconds": null,
+    "memory_bytes": {
+      "before_models": {
+        "working_set": 101298176,
+        "peak_working_set": 101298176,
+        "private_commit": 1944838144
+      },
+      "retrieval_loaded": {
+        "working_set": 467935232,
+        "peak_working_set": 467935232,
+        "private_commit": 2863423488
+      },
+      "engine_loaded": {
+        "working_set": 467935232,
+        "peak_working_set": 467935232,
+        "private_commit": 2863423488
+      },
+      "after_run": {
+        "working_set": 621944832,
+        "peak_working_set": 675319808,
+        "private_commit": 2964590592
+      }
+    },
+    "subsets": {
+      "frozen": {
+        "supported_count": 15,
+        "unsupported_count": 4,
+        "supported_statuses": {
+          "answered": 11,
+          "calculated": 3,
+          "insufficient_evidence": 1
+        },
+        "unsupported_abstentions": 4,
+        "valid_citations": 24,
+        "citations": 24,
+        "expected_page_cited": 10,
+        "numeric_correct": 3,
+        "numeric_count": 3,
+        "timing_ms": {
+          "retrieval_ms": {
+            "mean": 28.72377369663139,
+            "median": 28.13099999912083,
+            "max": 39.36130000511184
+          },
+          "answer_ms": {
+            "mean": 380.84275788921667,
+            "median": 485.91160000069067,
+            "max": 900.2258999971673
+          },
+          "end_to_end_ms": {
+            "mean": 409.56653158584805,
+            "median": 514.0178000438027,
+            "max": 927.0741000073031
+          }
+        },
+        "manual_correctness": {
+          "partial": 4,
+          "correct": 7,
+          "incorrect": 3,
+          "abstained": 1
+        },
+        "manual_citation_relevance": {
+          "partial": 7,
+          "full": 6,
+          "none": 11
+        }
+      },
+      "independent": {
+        "supported_count": 8,
+        "unsupported_count": 2,
+        "supported_statuses": {
+          "calculated": 4,
+          "answered": 4
+        },
+        "unsupported_abstentions": 2,
+        "valid_citations": 10,
+        "citations": 10,
+        "expected_page_cited": 6,
+        "numeric_correct": 4,
+        "numeric_count": 4,
+        "timing_ms": {
+          "retrieval_ms": {
+            "mean": 28.02642000024207,
+            "median": 27.131800015922636,
+            "max": 34.17300002183765
+          },
+          "answer_ms": {
+            "mean": 266.6856999974698,
+            "median": 1.072799990652129,
+            "max": 1028.1293999869376
+          },
+          "end_to_end_ms": {
+            "mean": 294.71211999771185,
+            "median": 33.90989999752492,
+            "max": 1058.3033000002615
+          }
+        },
+        "manual_correctness": {
+          "correct": 7,
+          "incorrect": 1
+        },
+        "manual_citation_relevance": {
+          "full": 7,
+          "none": 3
+        }
+      }
+    }
+  },
+  "qwen": {
+    "engine": "qwen",
+    "frozen_sha256": "c4a6ded698b490307b60023ab2e763b035910346e976acdcf73a0e0dea64a519",
+    "unsupported_sha256": "e663c0878ec353dc11d1aff5d758229e2536cf471919b6412ba697ad1a51f4a7",
+    "independent_sha256": "acccd387dab12e70a99627636fc10b1b3227c75fc7a488ef55ae2fceb847ac6f",
+    "dataset_sha256": "92afc35d363d9212323819989285037e8294312f11a10ffbc8a26593995b2877",
+    "retrieval_top_k": 5,
+    "reranker_enabled": false,
+    "cpu_threads": 4,
+    "retrieval_load_seconds": 17.406686100002844,
+    "generator_load_seconds": 3.1392924999818206,
+    "memory_bytes": {
+      "before_models": {
+        "working_set": 101351424,
+        "peak_working_set": 101351424,
+        "private_commit": 1944944640
+      },
+      "retrieval_loaded": {
+        "working_set": 467456000,
+        "peak_working_set": 467456000,
+        "private_commit": 2863144960
+      },
+      "engine_loaded": {
+        "working_set": 2484711424,
+        "peak_working_set": 3472781312,
+        "private_commit": 6064472064
+      },
+      "after_run": {
+        "working_set": 2685263872,
+        "peak_working_set": 3472781312,
+        "private_commit": 6218301440
+      }
+    },
+    "subsets": {
+      "frozen": {
+        "supported_count": 15,
+        "unsupported_count": 4,
+        "supported_statuses": {
+          "answered": 7,
+          "insufficient_evidence": 7,
+          "formula_evidence": 1
+        },
+        "unsupported_abstentions": 4,
+        "valid_citations": 8,
+        "citations": 8,
+        "expected_page_cited": 4,
+        "numeric_correct": 0,
+        "numeric_count": 3,
+        "timing_ms": {
+          "retrieval_ms": {
+            "mean": 71.83683683826148,
+            "median": 79.8699000151828,
+            "max": 106.66220000712201
+          },
+          "answer_ms": {
+            "mean": 13058.883210530774,
+            "median": 15635.068900010083,
+            "max": 18929.105000046548
+          },
+          "end_to_end_ms": {
+            "mean": 13130.720047369035,
+            "median": 15682.754200010095,
+            "max": 19030.54930001963
+          }
+        },
+        "manual_correctness": {
+          "partial": 2,
+          "correct": 3,
+          "abstained": 7,
+          "incorrect": 3
+        },
+        "manual_citation_relevance": {
+          "partial": 2,
+          "full": 3,
+          "none": 3
+        }
+      },
+      "independent": {
+        "supported_count": 8,
+        "unsupported_count": 2,
+        "supported_statuses": {
+          "insufficient_evidence": 1,
+          "formula_evidence": 3,
+          "answered": 4
+        },
+        "unsupported_abstentions": 2,
+        "valid_citations": 7,
+        "citations": 7,
+        "expected_page_cited": 4,
+        "numeric_correct": 0,
+        "numeric_count": 4,
+        "timing_ms": {
+          "retrieval_ms": {
+            "mean": 55.71471999865025,
+            "median": 42.38555001211353,
+            "max": 90.84269998129457
+          },
+          "answer_ms": {
+            "mean": 12340.040380001301,
+            "median": 11068.581150029786,
+            "max": 22702.065000019502
+          },
+          "end_to_end_ms": {
+            "mean": 12395.755099999951,
+            "median": 11127.621700026793,
+            "max": 22751.920100010466
+          }
+        },
+        "manual_correctness": {
+          "abstained": 1,
+          "partial": 3,
+          "incorrect": 2,
+          "correct": 2
+        },
+        "manual_citation_relevance": {
+          "partial": 3,
+          "none": 2,
+          "full": 2
+        }
+      }
+    }
+  },
+  "verified": {
+    "engine": "verified",
+    "frozen_sha256": "c4a6ded698b490307b60023ab2e763b035910346e976acdcf73a0e0dea64a519",
+    "unsupported_sha256": "e663c0878ec353dc11d1aff5d758229e2536cf471919b6412ba697ad1a51f4a7",
+    "independent_sha256": "acccd387dab12e70a99627636fc10b1b3227c75fc7a488ef55ae2fceb847ac6f",
+    "dataset_sha256": "92afc35d363d9212323819989285037e8294312f11a10ffbc8a26593995b2877",
+    "retrieval_top_k": 12,
+    "reranker_enabled": false,
+    "cpu_threads": 4,
+    "retrieval_load_seconds": 32.91638700000476,
+    "generator_load_seconds": 4.216615899989847,
+    "memory_bytes": {
+      "before_models": {
+        "working_set": 101298176,
+        "peak_working_set": 101298176,
+        "private_commit": 1945010176
+      },
+      "retrieval_loaded": {
+        "working_set": 469716992,
+        "peak_working_set": 469716992,
+        "private_commit": 2865364992
+      },
+      "engine_loaded": {
+        "working_set": 2486841344,
+        "peak_working_set": 3474907136,
+        "private_commit": 6066376704
+      },
+      "after_run": {
+        "working_set": 2593423360,
+        "peak_working_set": 3474907136,
+        "private_commit": 6148780032
+      }
+    },
+    "subsets": {
+      "independent": {
+        "supported_count": 8,
+        "unsupported_count": 2,
+        "supported_statuses": {
+          "calculated": 4,
+          "answered": 4
+        },
+        "unsupported_abstentions": 2,
+        "valid_citations": 10,
+        "citations": 10,
+        "expected_page_cited": 6,
+        "numeric_correct": 4,
+        "numeric_count": 4,
+        "timing_ms": {
+          "retrieval_ms": {
+            "mean": 99.94977999594994,
+            "median": 99.56575001706369,
+            "max": 121.57819996355101
+          },
+          "answer_ms": {
+            "mean": 2239.4060000020545,
+            "median": 3.205950022675097,
+            "max": 9465.904799988493
+          },
+          "end_to_end_ms": {
+            "mean": 2339.3557799980044,
+            "median": 112.5894500000868,
+            "max": 9570.037499943282
+          }
+        },
+        "manual_correctness": {
+          "correct": 7,
+          "incorrect": 1
+        },
+        "manual_citation_relevance": {
+          "full": 7,
+          "none": 3
+        }
+      }
+    }
+  }
+}

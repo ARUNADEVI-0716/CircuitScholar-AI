@@ -84,15 +84,17 @@ Omit `--download-reranker` after the pinned local snapshot is available. See the
 
 ## Evidence-grounded answers
 
-The CPU answer CLI uses hybrid retrieval and a local Qwen2.5-0.5B-Instruct snapshot. The model chooses a textbook excerpt and checks its relevance. The app displays the exact source text with a validated textbook title and physical PDF page. Use `--rerank` to enable TinyBERT.
+The CPU answer CLI defaults to structured answers with hybrid retrieval and the existing BGE model. It can combine two exact textbook excerpts, validate their physical PDF-page citations, and calculate supported circuit problems with SymPy. Use `--engine qwen` to run the Milestone 6 prototype or `--engine verified` to add a Qwen check to structured conceptual answers. Use `--rerank` to enable TinyBERT.
 
 ```powershell
-.\.venv\Scripts\python.exe -m circuitscholar.evaluate_answers --download-generator
-.\.venv\Scripts\python.exe -m circuitscholar.answer --query "What is Ohm's law?"
+.\.venv\Scripts\python.exe -m circuitscholar.answer --query "What current flows through a 3 kΩ resistor with 6 V across it?"
+.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --engine structured
+.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --engine qwen
+.\.venv\Scripts\python.exe -m circuitscholar.compare_answers --engine verified --dataset independent
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Use the download flag only for first-time setup. Numerical questions can receive a cited formula or relationship as evidence. Checked numerical substitution and computation remain separate work. See the [answer evaluation report](docs/grounded-answers-report.md) for the measured accuracy, abstentions, latency, and memory.
+The structured engine reuses the embedding model and loads no generator weights. To obtain Qwen for the two optional engines, use `evaluate_answers --download-generator` and send that historical evaluation to a separate folder with `--output`. The [Milestone 7 report](docs/answer-quality-report.md) documents formula coverage, measured answer quality, and limits. The [Milestone 6 report](docs/grounded-answers-report.md) preserves the original prototype results.
 
 | Path | Purpose |
 |---|---|
@@ -118,14 +120,14 @@ flowchart LR
     UI --> Sparse
     Dense --> RRF[Reciprocal Rank Fusion]
     Sparse --> RRF
-    RRF --> Choose[Local Qwen selects evidence from up to 5 passages]
+    RRF --> Choose[Structured evidence selection and checked formulas]
     RRF --> Rerank[Optional cross-encoder reranks top 15]
     Rerank --> Choose
     Choose --> Verify[Exact excerpt validation and evidence fallback]
     Verify --> UI
 ```
 
-The generator, retrieval models, and indexes run locally. The answer CLI uses exact excerpt offsets and validated physical PDF page identifiers from the stored index. Streamlit and the checked numerical calculator are planned separately.
+Retrieval, evidence selection, and calculation run locally. The answer CLI preserves exact excerpt offsets and physical PDF-page identifiers from the stored index.
 
 ## Milestones and acceptance criteria
 
@@ -137,6 +139,7 @@ The generator, retrieval models, and indexes run locally. The answer CLI uses ex
 | 4. Hybrid retrieval | Compare FAISS, BM25, and reciprocal rank fusion on the frozen supporting-page benchmark. Verify that all methods preserve citation metadata. |
 | 5. Reranking and quality improvement | Rerank the top 15 fused candidates on CPU. Compare plain and reranked hybrid retrieval and measure candidate recall at fixed depths. |
 | 6. Evidence-grounded answers | Select and verify evidence from up to five retrieved chunks. Evaluate answer accuracy, citation provenance, evidence support, and abstention on the frozen questions and unsupported prompts. |
-| 7. Calculation, UI, and submission readiness | Integrate checked SymPy calculations and the Streamlit answer and sources panels. Verify fresh setup, repository exclusions, and reviewer access to the repository and demo links. Submit once through the official form. |
+| 7. Answer quality and numerical reasoning | Compare the Qwen prototype to structured answers, verify source-grounded SymPy calculations, and evaluate both on frozen and independent questions. |
+| 8. UI and submission readiness | Add Streamlit answer and sources panels, verify fresh setup and repository exclusions, and prepare the repository and demo links. |
 
 Validate each milestone and obtain approval before starting the next one.

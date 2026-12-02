@@ -21,6 +21,11 @@ def answer_arguments(parser):
 
 
 def load_retriever(args):
+    retriever, store, _ = load_retrieval_stack(args)
+    return retriever, store
+
+
+def load_retrieval_stack(args):
     from .embeddings import BGEEmbedder
 
     store = load_index(args.index, args.chunks)
@@ -34,11 +39,13 @@ def load_retriever(args):
         from .reranker import DEFAULT_RERANKER, RerankedRetriever, TinyBERTReranker
 
         scorer = TinyBERTReranker(args.reranker_dir or DEFAULT_RERANKER, args.threads)
-        return RerankedRetriever(hybrid, scorer.score), store
-    return hybrid, store
+        return RerankedRetriever(hybrid, scorer.score), store, embedder
+    return hybrid, store, embedder
 
 
 def render_answer(answer: dict) -> str:
+    if "evidence" in answer:
+        return render_structured(answer)
     citation = answer["citation"]
     if citation is None:
         return answer["text"]
@@ -54,17 +61,46 @@ def render_answer(answer: dict) -> str:
     return "\n".join(lines)
 
 
+def render_structured(answer: dict) -> str:
+    if not answer["evidence"]:
+        return answer["text"]
+    lines = []
+    calculation = answer.get("calculation")
+    if calculation:
+        lines.extend([answer["text"], f"Verified formula: {calculation['formula']}",
+                      "Converted inputs: " + ", ".join(
+                          f"{item['variable']} = {item['si_value']} {item['si_unit']}"
+                          for item in calculation["inputs"]),
+                      f"Substitution: {calculation['substitution']}", ""])
+    for item in answer["evidence"]:
+        citation = item["citation"]
+        lines.extend([item["text"], f"[{citation['textbook_title']}, PDF page {citation['pdf_page']}]"])
+        if not calculation and "equation_review" in citation["quality_flags"]:
+            lines.append("Inspect uncertain equation layout in the cited PDF before calculating.")
+        lines.append("")
+    return "\n".join(lines).rstrip()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     answer_arguments(parser)
     parser.add_argument("--query", required=True)
+    parser.add_argument("--engine", choices=("structured", "qwen", "verified"), default="structured")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     try:
         validate_query(args.query)
-        retriever, _ = load_retriever(args)
-        generator = LocalGenerator(args.generator_dir, args.threads)
-        answer = answer_question(args.query, retriever.search(args.query, PASSAGES), generator.choose)
+        retriever, store, embedder = load_retrieval_stack(args)
+        generator = LocalGenerator(args.generator_dir, args.threads) if args.engine != "structured" else None
+        if args.engine == "qwen":
+            answer = answer_question(args.query, retriever.search(args.query, PASSAGES), generator.choose)
+        else:
+            from .structured_answers import EVIDENCE_DEPTH, structured_answer
+
+            hits = retriever.search(args.query, EVIDENCE_DEPTH)
+            corpus = {chunk["chunk_id"]: chunk for chunk in store.chunks}
+            answer = structured_answer(args.query, hits, corpus, embedder.evidence_similarity,
+                                       generator.choose if generator else None)
     except (OSError, ValueError, RuntimeError) as exc:
         parser.exit(1, f"Answer failed: {exc}\n")
     if hasattr(sys.stdout, "reconfigure"):

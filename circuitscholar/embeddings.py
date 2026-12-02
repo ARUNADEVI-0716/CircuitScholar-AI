@@ -89,6 +89,10 @@ class BGEEmbedder:
             raise ValueError("Query exceeds 512 tokens including instruction and special tokens")
         return self._encode([text], 1)
 
+    def evidence_similarity(self, question: str, excerpts: list[str]) -> list[float]:
+        vector = self.query(question)[0]
+        return (self._encode(excerpts, 16) @ vector).tolist()
+
 
 def embedding_config() -> dict:
     return {
