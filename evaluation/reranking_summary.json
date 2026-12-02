@@ -1,0 +1,124 @@
+{
+  "question_count": 15,
+  "benchmark_sha256": "c4a6ded698b490307b60023ab2e763b035910346e976acdcf73a0e0dea64a519",
+  "dataset_sha256": "92afc35d363d9212323819989285037e8294312f11a10ffbc8a26593995b2877",
+  "settings": {
+    "cpu_threads": 4,
+    "depths": [
+      20,
+      40,
+      80
+    ],
+    "rrf_k": 60,
+    "rerank_limit": 15,
+    "max_pair_tokens": 512,
+    "batch_size": 8
+  },
+  "model": {
+    "id": "cross-encoder/ms-marco-TinyBERT-L2-v2",
+    "revision": "81d1926f67cb8eee2c2be17ca9f793c7c3bd20cc",
+    "bytes": 18498133,
+    "weights_bytes": 17552980,
+    "weights_sha256": "a0e7364ddf91ff7028f1102e1b91ac7a72e3db4061241bd84efe45c72c9af03a",
+    "parameters": 4386049,
+    "local_load_seconds": 0.09371980000287294,
+    "download_seconds": null,
+    "tokenizer_lowercases": true
+  },
+  "timing": "Warm paired measurements. Reranked latency includes hybrid and scoring.",
+  "depths": {
+    "20": {
+      "union_hits": 13,
+      "union_recall": 0.8666666666666667,
+      "rrf_top_15_hits": 13,
+      "rrf_top_15_recall": 0.8666666666666667,
+      "mean_unique_candidates": 32,
+      "mean_reranker_ms": 72.93966666717704,
+      "median_reranker_ms": 68.89339996268973,
+      "hybrid": {
+        "top_1_hits": 8,
+        "top_3_hits": 12,
+        "top_5_hits": 12,
+        "top_1_hit_rate": 0.5333333333333333,
+        "top_3_hit_rate": 0.8,
+        "top_5_hit_rate": 0.8,
+        "mrr_at_5": 0.6666666666666666,
+        "mean_query_latency_ms": 32.804746665836625,
+        "median_query_latency_ms": 30.010899994522333
+      },
+      "reranked": {
+        "top_1_hits": 7,
+        "top_3_hits": 9,
+        "top_5_hits": 13,
+        "top_1_hit_rate": 0.4666666666666667,
+        "top_3_hit_rate": 0.6,
+        "top_5_hit_rate": 0.8666666666666667,
+        "mrr_at_5": 0.5711111111111111,
+        "mean_query_latency_ms": 105.74441333301365,
+        "median_query_latency_ms": 98.65349996834993
+      }
+    },
+    "40": {
+      "union_hits": 15,
+      "union_recall": 1.0,
+      "rrf_top_15_hits": 13,
+      "rrf_top_15_recall": 0.8666666666666667,
+      "mean_unique_candidates": 64.8,
+      "mean_reranker_ms": 72.66594000005473,
+      "median_reranker_ms": 67.8681000135839,
+      "hybrid": {
+        "top_1_hits": 8,
+        "top_3_hits": 12,
+        "top_5_hits": 12,
+        "top_1_hit_rate": 0.5333333333333333,
+        "top_3_hit_rate": 0.8,
+        "top_5_hit_rate": 0.8,
+        "mrr_at_5": 0.6666666666666666,
+        "mean_query_latency_ms": 28.664246671056997,
+        "median_query_latency_ms": 28.036000032443553
+      },
+      "reranked": {
+        "top_1_hits": 7,
+        "top_3_hits": 9,
+        "top_5_hits": 13,
+        "top_1_hit_rate": 0.4666666666666667,
+        "top_3_hit_rate": 0.6,
+        "top_5_hit_rate": 0.8666666666666667,
+        "mrr_at_5": 0.5711111111111111,
+        "mean_query_latency_ms": 101.33018667111173,
+        "median_query_latency_ms": 95.90410004602745
+      }
+    },
+    "80": {
+      "union_hits": 15,
+      "union_recall": 1.0,
+      "rrf_top_15_hits": 13,
+      "rrf_top_15_recall": 0.8666666666666667,
+      "mean_unique_candidates": 130,
+      "mean_reranker_ms": 67.47766667200874,
+      "median_reranker_ms": 66.40549999428913,
+      "hybrid": {
+        "top_1_hits": 8,
+        "top_3_hits": 12,
+        "top_5_hits": 12,
+        "top_1_hit_rate": 0.5333333333333333,
+        "top_3_hit_rate": 0.8,
+        "top_5_hit_rate": 0.8,
+        "mrr_at_5": 0.6666666666666666,
+        "mean_query_latency_ms": 28.57819333439693,
+        "median_query_latency_ms": 28.494599973782897
+      },
+      "reranked": {
+        "top_1_hits": 7,
+        "top_3_hits": 9,
+        "top_5_hits": 12,
+        "top_1_hit_rate": 0.4666666666666667,
+        "top_3_hit_rate": 0.6,
+        "top_5_hit_rate": 0.8,
+        "mrr_at_5": 0.5577777777777778,
+        "mean_query_latency_ms": 96.05586000640567,
+        "median_query_latency_ms": 96.35360003449023
+      }
+    }
+  }
+}

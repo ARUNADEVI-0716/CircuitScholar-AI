@@ -40,9 +40,11 @@ class HybridRetriever:
         self.depth = depth
         self.rank_constant = rank_constant
 
-    def search(self, query: str, top_k: int = 5) -> list[dict]:
+    def rankings(self, query: str, top_k: int) -> list[list[dict]]:
         validate_query(query)
         validate_top_k(top_k)
         depth = max(top_k, self.depth)
-        rankings = [self.vector(query, depth), self.keyword(query, depth)]
-        return reciprocal_rank_fusion(rankings, top_k, self.rank_constant)
+        return [self.vector(query, depth), self.keyword(query, depth)]
+
+    def search(self, query: str, top_k: int = 5) -> list[dict]:
+        return reciprocal_rank_fusion(self.rankings(query, top_k), top_k, self.rank_constant)

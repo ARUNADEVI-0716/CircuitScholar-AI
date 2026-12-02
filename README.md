@@ -71,6 +71,17 @@ The search CLI defaults to vector-only. Use `--method bm25` for keyword search o
 
 The comparison writes separate artifacts and preserves the original baseline. See the [hybrid retrieval report](docs/hybrid-retrieval-report.md) for measured results, timing, and the analysis of changed ranks.
 
+## Cross-encoder reranking
+
+TinyBERT adds an optional CPU reranking stage for the top 15 fused candidates. The search CLI keeps its existing vector default. To compare reranked and plain hybrid retrieval across fixed candidate depths:
+
+```powershell
+.\.venv\Scripts\python.exe -m circuitscholar.compare_reranking --download-reranker
+.\.venv\Scripts\python.exe -m circuitscholar.search --method reranked --query "What is Ohm's law?" --top-k 5
+```
+
+Omit `--download-reranker` after the pinned local snapshot is available. See the [reranking report](docs/reranking-report.md) for candidate coverage, measured latency, and changes in ranking.
+
 | Path | Purpose |
 |---|---|
 | `circuitscholar/` | PDF ingestion, CPU vector search, and benchmark tooling |
@@ -113,7 +124,8 @@ Persist indexes locally and cache model loading. Use CPU inference, bounded batc
 | 2. Structured ingestion | Write `chunks.jsonl` with stable IDs, textbook title, section, and physical page metadata. Spot-check sample chunks against their source pages and flag uncertain formulas and table cells. |
 | 3. Vector baseline and evaluation dataset | Build a reusable FAISS CPU index with BGE-small and measure retrieval on 15 frozen, independently verified supporting-page questions. |
 | 4. Hybrid retrieval | Compare FAISS, BM25, and reciprocal rank fusion on the frozen supporting-page benchmark. Verify that all methods preserve citation metadata. |
-| 5. Answering, UI, and evaluation | Rerank the top 15 candidates and pass up to five evidence passages to Gemini. Verify page citations, the missing-evidence response, and SymPy calculations. Run Streamlit on Windows CPU and compare measured retrieval results using the frozen benchmark. |
-| 6. Submission readiness | Verify fresh setup, README diagram and results, PDF and secret exclusions, and reviewer access to the repository and demo links. Submit once through the official form. |
+| 5. Reranking and quality improvement | Rerank the top 15 fused candidates on CPU. Compare plain and reranked hybrid retrieval and measure candidate recall at fixed depths. |
+| 6. Answering and UI | Pass up to five evidence passages to Gemini. Verify page citations, the missing-evidence response, and SymPy calculations. Run Streamlit on Windows CPU. |
+| 7. Submission readiness | Verify fresh setup, README diagram and results, PDF and secret exclusions, and reviewer access to the repository and demo links. Submit once through the official form. |
 
 Validate each milestone and obtain approval before starting the next one.

@@ -1,4 +1,4 @@
-"""Search the textbooks with vector, BM25, or hybrid retrieval."""
+"""Search the textbooks with vector, BM25, hybrid, or reranked hybrid retrieval."""
 
 import argparse
 import sys
@@ -36,7 +36,8 @@ def main() -> None:
     search_arguments(parser)
     parser.add_argument("--query", required=True)
     parser.add_argument("--top-k", type=int, default=5)
-    parser.add_argument("--method", choices=("vector", "bm25", "hybrid"), default="vector")
+    parser.add_argument("--method", choices=("vector", "bm25", "hybrid", "reranked"), default="vector")
+    parser.add_argument("--reranker-dir", type=Path)
     args = parser.parse_args()
     try:
         validate_query(args.query)
@@ -50,7 +51,7 @@ def main() -> None:
         else:
             store = load_index(args.index, args.chunks)
             embedder = BGEEmbedder(args.model_dir, args.threads)
-            if args.method == "hybrid":
+            if args.method in {"hybrid", "reranked"}:
                 from .bm25 import BM25Index
                 from .hybrid import HybridRetriever
 
@@ -58,7 +59,13 @@ def main() -> None:
                     return retrieve(store, embedder.query, query, top_k)
 
                 hybrid = HybridRetriever(vector, BM25Index(store.chunks).search)
-                hits = hybrid.search(args.query, args.top_k)
+                if args.method == "reranked":
+                    from .reranker import DEFAULT_RERANKER, RerankedRetriever, TinyBERTReranker
+
+                    scorer = TinyBERTReranker(args.reranker_dir or DEFAULT_RERANKER, args.threads)
+                    hits = RerankedRetriever(hybrid, scorer.score).search(args.query, args.top_k)
+                else:
+                    hits = hybrid.search(args.query, args.top_k)
             else:
                 hits = retrieve(store, embedder.query, args.query, args.top_k)
     except (OSError, ValueError, RuntimeError) as exc:

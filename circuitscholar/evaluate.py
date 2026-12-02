@@ -40,8 +40,8 @@ def load_benchmark(path: Path, freeze: Path) -> tuple[list[dict], str]:
     return questions, fingerprint
 
 
-def first_relevant_rank(question: dict, hits: list[dict]) -> int | None:
-    return next((rank for rank, hit in enumerate(hits[:5], 1)
+def first_relevant_rank(question: dict, hits: list[dict], limit: int | None = 5) -> int | None:
+    return next((rank for rank, hit in enumerate(hits[:limit], 1)
                  if hit["book_id"] == question["book_id"]
                  and hit["pdf_page"] in question["supporting_pdf_pages"]), None)
 
