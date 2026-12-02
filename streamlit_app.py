@@ -82,7 +82,7 @@ def draw_answer(result):
     st.caption(f"{MODES[result['mode']]} · {result['latency_ms'] / 1000:.2f} s response time")
 
 
-def sidebar():
+def sidebar(application_loader=get_application):
     with st.sidebar:
         st.subheader("Study workspace")
         st.button("New conversation", on_click=reset_conversation, width="stretch")
@@ -92,7 +92,7 @@ def sidebar():
         app = None
         try:
             with st.spinner("Checking local knowledge base…"):
-                app = get_application()
+                app = application_loader()
                 app.retriever(mode)
             st.success("Knowledge base ready")
             stats = app.statistics
@@ -154,12 +154,12 @@ def respond(app, question, mode):
         return {"error": "The local answer engine could not complete this request. Try again."}
 
 
-def main():
+def main(application_loader=get_application):
     st.set_page_config(page_title="CircuitScholar AI", page_icon="⚡", layout="wide",
                        initial_sidebar_state="expanded")
     st.markdown(STYLE, unsafe_allow_html=True)
     st.session_state.setdefault("history", [])
-    app, mode = sidebar()
+    app, mode = sidebar(application_loader)
     st.markdown(
         '<div class="cs-hero"><h1>CircuitScholar AI</h1>'
         '<p>Understand concepts. Solve problems. Verify sources.</p></div>',
